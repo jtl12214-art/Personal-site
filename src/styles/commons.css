@@ -1,0 +1,49 @@
+/* Common tokens, base typography, and Desktop First layout primitives */
+
+:root {
+  --rv-font-sans: 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont,
+    'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif;
+  --rv-color-bg: #ffffff;
+  --rv-color-text: #111111;
+  --rv-desktop-design-width: 1920px;
+  --rv-container-max-width: 100%;
+}
+
+html {
+  font-size: 16px;
+}
+
+body {
+  min-height: 100vh;
+  background-color: var(--rv-color-bg);
+  color: var(--rv-color-text);
+  font-family: var(--rv-font-sans);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  overflow-x: clip;
+}
+
+.rv-app {
+  min-height: 100vh;
+  width: 100%;
+}
+
+.rv-container {
+  width: 100%;
+  max-width: var(--rv-container-max-width);
+  margin-inline: auto;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

@@ -1,0 +1,20 @@
+/* Application-level base styles.
+ * Page-specific styles should be placed in each page folder under src/pages/<page>/.
+ */
+
+.rv-setup-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  width: 100%;
+  padding: 2rem;
+  background-color: var(--rv-color-bg);
+  color: var(--rv-color-text);
+}
+
+.rv-setup-status__message {
+  font-size: 1.25rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
