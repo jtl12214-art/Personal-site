@@ -3,10 +3,30 @@
 :root {
   --rv-font-sans: 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont,
     'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif;
+  /* Color tokens (from RV design: header/footer references) */
   --rv-color-bg: #ffffff;
   --rv-color-text: #111111;
+  --rv-color-white: #ffffff;
+  --rv-color-black: #000000;
+  --rv-color-navy: #0c2447;
+  --rv-color-gray-100: #f5f7fa;
+  --rv-color-blue-100: #e9f1fb;
+  --rv-color-ink-900: #333333;
+  --rv-color-sub-black: #666666;
+
+  /* Typography tokens */
+  --rv-fs-12: 0.75rem;
+  --rv-fs-14: 0.875rem;
+  --rv-fs-16: 1rem;
+  --rv-fw-regular: 400;
+  --rv-fw-medium: 500;
+  --rv-fw-semibold: 600;
+
+  /* Layout tokens (Desktop First, 1920px design) */
   --rv-desktop-design-width: 1920px;
-  --rv-container-max-width: 100%;
+  --rv-container-max-width: 1560px;
+  --rv-header-height: 88px;
+  --rv-z-header: 100;
 }
 
 html {

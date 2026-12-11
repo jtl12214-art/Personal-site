@@ -1,0 +1,21 @@
+/* Temporary "under development" area (not a real page design) */
+
+.rv-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 70vh;
+  padding: 2rem;
+}
+
+.rv-placeholder__text {
+  font-size: var(--rv-fs-16);
+  font-weight: var(--rv-fw-medium);
+}
+
+/* Review-only dark backdrop to check the overlay header (NOT the real HERO) */
+.rv-placeholder--backdrop {
+  min-height: 100vh;
+  background: linear-gradient(180deg, #1b2c44 0%, #0c2447 100%);
+  color: var(--rv-color-white);
+}

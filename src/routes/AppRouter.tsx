@@ -1,4 +1,8 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { PagePlaceholder } from '@/components/common/PagePlaceholder';
+import { AboutPage } from '@/pages/about/AboutPage';
+import { Flow18Page } from '@/pages/flow18/Flow18Page';
+import { Pivot27Page } from '@/pages/pivot27/Pivot27Page';
 import { RootLayout } from '@/components/layout/RootLayout';
 import { ROUTES } from '@/constants/routes';
 
@@ -16,6 +20,12 @@ export function AppRouter() {
       <Routes>
         <Route element={<RootLayout />}>
           <Route path={ROUTES.ROOT} element={<SetupStatusView />} />
+          <Route path={ROUTES.ABOUT} element={<AboutPage />} />
+          <Route path={ROUTES.FLOW18} element={<Flow18Page />} />
+          <Route path={ROUTES.PIVOT27} element={<Pivot27Page />} />
+          <Route path={ROUTES.ESG} element={<PagePlaceholder title="ESG" reviewBackdrop />} />
+          <Route path={ROUTES.NEWSROOM} element={<PagePlaceholder title="뉴스룸" />} />
+          <Route path={ROUTES.SUPPORT} element={<PagePlaceholder title="고객지원" />} />
           <Route path="*" element={<SetupStatusView />} />
         </Route>
       </Routes>

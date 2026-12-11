@@ -1,0 +1,232 @@
+/* About Us — SECTION 01 HERO (design: 1920 x 1080, header overlaps the image) */
+
+.about-hero {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1920 / 1080;
+  overflow: hidden;
+  color: var(--rv-color-white);
+}
+
+.about-hero__bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Text ink starts at x≈165 / title ink top y≈359 on the 1920px design */
+.about-hero__content {
+  position: relative;
+  padding-top: calc(345 / 1920 * 100%);
+  padding-left: calc(165 / 1920 * 100%);
+  text-align: left;
+}
+
+.about-hero__title {
+  font-size: 72px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0;
+}
+
+.about-hero__desc {
+  margin-top: 30px;
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+
+/* Divider: x=180, y=986, width 1560, 1px, rgba(255,255,255,.16) */
+.about-hero__line {
+  position: absolute;
+  top: calc(986 / 1080 * 100%);
+  left: 50%;
+  width: min(100%, var(--rv-container-max-width));
+  height: 1px;
+  background: rgba(255, 255, 255, 0.16);
+  transform: translateX(-50%);
+}
+
+/* ===== SECTION 02 — 브랜드 철학 (1920 x 992, bg #F5F7FA) ===== */
+.about-philosophy {
+  display: grid;
+  grid-template-columns: 970fr 950fr;
+  width: 100%;
+  aspect-ratio: 1920 / 992;
+  background: #f5f7fa;
+}
+
+/* title ink top y≈347 / x≈181 on the 1920px design */
+.about-philosophy__text {
+  padding-top: calc(330 / 1920 * 100vw);
+  padding-left: calc(179 / 1920 * 100vw);
+}
+
+.about-philosophy__title {
+  font-size: 48px;
+  font-weight: 700;
+  line-height: 1.5;
+  color: #222222;
+}
+
+.about-philosophy__desc {
+  margin-top: 30px;
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 1.5;
+  color: #0c2447;
+}
+
+.about-philosophy__image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ===== SECTION 03 — 디자인 핵심 가치 (1920 x 992, bg #0C2447) ===== */
+.about-values {
+  width: 100%;
+  min-height: 992px;
+  padding: 97px 0 104px;
+  background: #0c2447;
+  color: #ffffff;
+}
+
+.about-values__inner {
+  width: 100%;
+  max-width: var(--rv-container-max-width);
+  margin-inline: auto;
+  text-align: center;
+}
+
+.about-values__title {
+  font-size: 48px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.about-values__desc {
+  margin-top: 31px;
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.about-values__cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 27px;
+  margin-top: 66px;
+  text-align: left;
+}
+
+.about-card {
+  overflow: hidden;
+  border-radius: 20px;
+  background: #f5f7fa;
+}
+
+.about-card__image {
+  width: 100%;
+  aspect-ratio: 503 / 360;
+  object-fit: cover;
+}
+
+.about-card__body {
+  min-height: 163px;
+  padding: 32px 30px;
+}
+
+.about-card__title {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: #222222;
+}
+
+.about-card__desc {
+  margin-top: 12px;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.5;
+  color: #666666;
+}
+
+/* ===== SECTION 04 — 브랜드의 미래 방향 (1920 x 620, bg #E9F1FB) ===== */
+.about-future {
+  width: 100%;
+  padding: 47px 0;
+  background: #e9f1fb;
+}
+
+.about-future__inner {
+  display: grid;
+  grid-template-columns: 602fr 453fr 453fr;
+  gap: 26px;
+  align-items: start;
+  width: 100%;
+  max-width: var(--rv-container-max-width);
+  margin-inline: auto;
+}
+
+/* title ink x≈174 (slightly left of the 180px container edge), y≈184 */
+.about-future__text {
+  padding-top: 120px;
+  margin-left: -7px;
+}
+
+.about-future__title {
+  font-size: 48px;
+  font-weight: 700;
+  line-height: 1.5;
+  color: #222222;
+}
+
+.about-future__desc {
+  margin-top: 31px;
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 1.5;
+  color: #222222;
+}
+
+.about-future__actions {
+  display: flex;
+  gap: 30px;
+  margin-top: 36px;
+}
+
+.about-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 43px;
+  padding: 0 24px;
+  border-radius: 21px;
+  background: #ffffff;
+  color: #36577e;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 0.2s ease;
+}
+
+.about-cta:hover {
+  background: #f5f7fa;
+}
+
+.about-cta:focus-visible {
+  outline: 2px solid #36577e;
+  outline-offset: 3px;
+}
+
+.about-future__image {
+  width: 100%;
+  aspect-ratio: 453 / 526;
+  border-radius: 20px;
+  object-fit: cover;
+}

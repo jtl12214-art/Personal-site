@@ -1,0 +1,130 @@
+/* Header — one component, two themes: overlay (TYPE A) / light (TYPE B) */
+
+.rv-header {
+  --rv-header-fg: var(--rv-color-white);
+  --rv-header-logo-filter: none;
+  --rv-header-cta-bg: var(--rv-color-white);
+  --rv-header-cta-fg: var(--rv-color-navy);
+  --rv-header-cta-bg-hover: var(--rv-color-gray-100);
+
+  width: 100%;
+  height: var(--rv-header-height);
+  z-index: var(--rv-z-header);
+}
+
+/* TYPE A: placed over the HERO image */
+.rv-header--overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  background: transparent;
+}
+
+/* TYPE B: light background */
+.rv-header--light {
+  --rv-header-fg: var(--rv-color-black);
+  --rv-header-logo-filter: brightness(0);
+  --rv-header-cta-bg: var(--rv-color-navy);
+  --rv-header-cta-fg: var(--rv-color-white);
+  --rv-header-cta-bg-hover: #1a3a6b;
+
+  position: relative;
+  background: var(--rv-color-white);
+}
+
+/* Design positions: logo x=160, CTA right edge x=1826 (right gap 94px) on 1920px */
+.rv-header__inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 100%;
+  padding-left: 160px;
+  padding-right: 94px;
+}
+
+.rv-header__logo {
+  display: block;
+  flex: none;
+  width: 77px;
+  color: var(--rv-header-fg);
+}
+
+.rv-header__logo img {
+  width: 100%;
+  height: auto;
+  filter: var(--rv-header-logo-filter);
+}
+
+.rv-header__menu {
+  display: flex;
+  align-items: center;
+  gap: 93px;
+}
+
+.rv-header__link {
+  position: relative;
+  display: block;
+  padding: 8px 0;
+  color: var(--rv-header-fg);
+  font-size: var(--rv-fs-16);
+  font-weight: var(--rv-fw-regular);
+  line-height: 1.25;
+  white-space: nowrap;
+  transition: opacity 0.2s ease;
+}
+
+.rv-header__link::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 2px;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.2s ease;
+}
+
+.rv-header__link:hover {
+  opacity: 0.72;
+}
+
+.rv-header__link--active::after {
+  transform: scaleX(1);
+}
+
+.rv-header__cta {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 184px;
+  height: 39px;
+  border: 1px solid var(--rv-color-gray-100);
+  border-radius: 19.5px;
+  background: var(--rv-header-cta-bg);
+  color: var(--rv-header-cta-fg);
+  font-size: var(--rv-fs-14);
+  font-weight: var(--rv-fw-semibold);
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  transition: background-color 0.2s ease;
+}
+
+.rv-header__cta:hover {
+  background: var(--rv-header-cta-bg-hover);
+}
+
+.rv-header__logo:focus-visible,
+.rv-header__link:focus-visible,
+.rv-header__cta:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+
+.rv-header--overlay .rv-header__cta:focus-visible {
+  outline-color: var(--rv-color-white);
+}

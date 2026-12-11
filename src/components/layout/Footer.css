@@ -1,0 +1,77 @@
+/* Footer — based on the footer shown at the bottom of RV_브랜드.svg (1920px) */
+
+.rv-footer {
+  width: 100%;
+  min-height: 210px;
+  padding-top: 30px;
+  padding-bottom: 27px;
+  background: var(--rv-color-blue-100);
+  color: var(--rv-color-ink-900);
+  /* Approved common rule: Sub Black 1px top border on every page */
+  border-top: 1px solid rgba(102, 102, 102, 0.25); /* Sub Black #666666 @ 25% */
+}
+
+.rv-footer__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  /* inner divider removed; 43px = 42px padding + former 1px border (keeps layout) */
+  padding-bottom: 43px;
+}
+
+.rv-footer__logo {
+  display: block;
+  width: 72px;
+}
+
+.rv-footer__logo img {
+  width: 100%;
+  height: auto;
+  /* official white logo -> #333333 */
+  filter: brightness(0) invert(0.2);
+}
+
+.rv-footer__message {
+  margin-top: 17px;
+  font-size: var(--rv-fs-14);
+  font-weight: var(--rv-fw-regular);
+  line-height: 20px;
+}
+
+/* Bottom row: copyright (left) and menu (right), vertically centered on the same line */
+.rv-footer__bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 23px;
+}
+
+.rv-footer__menu {
+  display: flex;
+  gap: 53px;
+}
+
+.rv-footer__link {
+  display: block;
+  font-size: var(--rv-fs-14);
+  font-weight: var(--rv-fw-regular);
+  line-height: 20px;
+  white-space: nowrap;
+  transition: opacity 0.2s ease;
+}
+
+.rv-footer__link:hover {
+  opacity: 0.65;
+}
+
+.rv-footer__logo:focus-visible,
+.rv-footer__link:focus-visible {
+  outline: 2px solid var(--rv-color-ink-900);
+  outline-offset: 4px;
+}
+
+.rv-footer__copyright {
+  font-size: var(--rv-fs-12);
+  font-weight: var(--rv-fw-regular);
+  line-height: 20px;
+}
