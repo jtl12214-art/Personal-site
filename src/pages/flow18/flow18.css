@@ -142,12 +142,13 @@
 
 .flow18-overview__details {
   margin-top: 13px;
+  border-bottom: 1px solid #d7e2f0;
 }
 
 .flow18-overview__detail {
   min-height: 114px;
-  padding: 22px 0 18px;
-  border-top: 1px solid #e9f1fb;
+  padding: 28px 0 18px;
+  border-top: 1px solid #d7e2f0;
 }
 
 .flow18-overview__detail h3,
@@ -166,6 +167,15 @@
   font-size: 12px;
   font-weight: 400;
   line-height: 1.5;
+}
+
+.flow18-overview__detail h3 {
+  font-size: 18px;
+}
+
+.flow18-overview__detail p {
+  margin-top: 14px;
+  font-size: 14px;
 }
 
 .flow18-structure {
@@ -192,7 +202,7 @@
 .flow18-structure__items {
   display: grid;
   gap: 24px;
-  margin-top: 30px;
+  margin-top: 25px;
 }
 
 .flow18-structure__item {
@@ -274,7 +284,7 @@
 
 .flow18-features__description {
   margin: 18px 0 0;
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 400;
   line-height: 1.5;
   text-align: center;
@@ -284,17 +294,16 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 24px;
-  margin-top: 42px;
+  margin-top: 45px;
 }
 
 .flow18-feature-card {
   display: flex;
   min-width: 0;
-  height: 542px;
+  min-height: 542px;
   flex-direction: column;
-  overflow: hidden;
-  padding: 36px 39px 21px;
-  border: 1px solid #cdd9e6;
+  padding: 40px 39px 20px;
+  border: 1px solid #e9f1fb;
   border-radius: 20px;
   background: #0c2447;
   color: #ffffff;
@@ -337,16 +346,10 @@
 .flow18-feature-card__image {
   display: block;
   width: 100%;
-  height: 208px;
-  flex: 0 0 208px;
+  height: auto;
+  flex: none;
   margin-top: auto;
-  object-fit: cover;
-}
-
-.flow18-feature-card__image--battery {
-  height: 191px;
-  flex-basis: 191px;
-  transform: translateY(-17px);
+  object-fit: contain;
 }
 
 .flow18-kit {
@@ -371,7 +374,7 @@
 }
 
 .flow18-kit__content {
-  padding-top: 24px;
+  padding-top: 102px;
 }
 
 .flow18-kit__title,
@@ -392,16 +395,16 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px;
-  margin-top: 48px;
+  margin-top: 93px;
 }
 
 .flow18-kit__list {
-  padding-top: 16px;
-  border-top: 1px solid #e9f1fb;
+  padding-top: 20px;
+  border-top: 2px solid #e9f1fb;
 }
 
 .flow18-kit__list--included {
-  border-top-color: #36577e;
+  border-top-color: #1155b8;
 }
 
 .flow18-kit__list h3 {
@@ -414,7 +417,7 @@
 
 .flow18-kit__list ul {
   display: grid;
-  gap: 14px;
+  gap: 19px;
   margin: 18px 0 0;
   padding: 0;
   color: #666666;
@@ -437,18 +440,27 @@
 }
 
 .flow18-specifications__intro {
-  padding-top: 44px;
+  padding-top: 38px;
 }
 
 .flow18-specifications__description {
   font-size: 16px;
 }
 
+.flow18-specifications__description::after {
+  content: '';
+  display: block;
+  width: min(400px, 100%);
+  height: 1px;
+  margin-top: 3px;
+  background: #cdd9e6;
+}
+
 .flow18-specifications__image {
   display: block;
   width: 410px;
   max-width: 100%;
-  margin-top: 42px;
+  margin-top: 44px;
   aspect-ratio: 410 / 530;
   border-radius: 20px;
   object-fit: cover;
@@ -456,19 +468,19 @@
 
 .flow18-specifications__table {
   width: 100%;
+  height: 828px;
   border-collapse: collapse;
   border-top: 2px solid #0c2447;
   table-layout: fixed;
 }
 
 .flow18-specifications__table tr {
-  height: 82px;
   border-bottom: 1px solid #cdd9e6;
 }
 
 .flow18-specifications__table th,
 .flow18-specifications__table td {
-  padding: 20px 12px;
+  padding: 14px 12px;
   font-size: 14px;
   line-height: 1.5;
   text-align: left;
@@ -489,4 +501,285 @@
 
 .flow18-specifications__table td span {
   display: block;
+}
+
+@media (max-width: 1919px) {
+  .flow18-hero__product {
+    font-size: max(16px, 1.667vw);
+  }
+
+  .flow18-hero__title {
+    font-size: max(30px, 3.75vw);
+  }
+
+  .flow18-hero__description {
+    font-size: max(14px, 1.25vw);
+  }
+
+  .flow18-hero__actions {
+    gap: 2.1875vw;
+  }
+
+  .flow18-hero__button {
+    flex-basis: clamp(140px, 12vw, 200px);
+    width: auto;
+  }
+}
+
+@media (max-width: 1607px) {
+  .flow18-overview,
+  .flow18-structure,
+  .flow18-structure__inner,
+  .flow18-features,
+  .flow18-kit,
+  .flow18-specifications {
+    min-height: 0;
+  }
+
+  .flow18-overview__layout,
+  .flow18-structure__inner,
+  .flow18-features__inner,
+  .flow18-kit__inner,
+  .flow18-specifications__inner {
+    padding-block: clamp(72px, 8vw, 120px);
+  }
+
+  .flow18-overview__layout,
+  .flow18-kit__inner {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: center;
+    gap: 32px;
+  }
+
+  .flow18-overview__content,
+  .flow18-kit__content,
+  .flow18-specifications__intro {
+    padding-top: 0;
+  }
+
+  .flow18-overview__title,
+  .flow18-structure__title,
+  .flow18-features__title,
+  .flow18-kit__title,
+  .flow18-specifications__title {
+    font-size: clamp(32px, 2.85vw, 46px);
+    word-break: keep-all;
+  }
+
+  .flow18-structure__inner {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    align-items: center;
+    gap: 32px;
+  }
+
+  .flow18-structure__content,
+  .flow18-structure__visual {
+    width: 100%;
+  }
+
+  .flow18-structure__visual {
+    position: relative;
+    top: auto;
+  }
+
+  .flow18-feature-card {
+    min-height: 0;
+    padding: 2.25vw;
+  }
+
+  .flow18-feature-card__keyword {
+    font-size: 4.5vw;
+  }
+
+  .flow18-feature-card__title {
+    font-size: clamp(20px, 2vw, 32px);
+  }
+
+  .flow18-feature-card__description {
+    font-size: clamp(14px, 1.1vw, 16px);
+  }
+
+  .flow18-feature-card__description br {
+    display: none;
+  }
+
+  .flow18-feature-card p:last-of-type {
+    margin-bottom: 24px;
+  }
+
+  .flow18-kit__image {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .flow18-kit__lists {
+    margin-top: 40px;
+  }
+
+  .flow18-specifications__inner {
+    grid-template-columns: minmax(0, 32fr) minmax(0, 68fr);
+    gap: 32px;
+  }
+
+  .flow18-specifications__table {
+    height: auto;
+  }
+}
+
+@media (max-width: 1100px) {
+  .flow18-hero__actions {
+    top: 61%;
+  }
+
+  .flow18-overview__layout,
+  .flow18-structure__inner,
+  .flow18-kit__inner,
+  .flow18-specifications__inner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .flow18-overview__image,
+  .flow18-structure__visual,
+  .flow18-kit__image {
+    max-width: 900px;
+    justify-self: center;
+  }
+
+  .flow18-features__grid {
+    gap: 14px;
+  }
+
+  .flow18-specifications__intro {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 32%;
+    align-items: center;
+    column-gap: 24px;
+  }
+
+  .flow18-specifications__title {
+    align-self: end;
+  }
+
+  .flow18-specifications__description {
+    align-self: start;
+  }
+
+  .flow18-specifications__image {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    margin-top: 0;
+  }
+}
+
+@media (max-width: 760px) {
+  .flow18-hero {
+    aspect-ratio: auto;
+    background: #0c2447;
+  }
+
+  .flow18-hero__background,
+  .flow18-hero__product,
+  .flow18-hero__title,
+  .flow18-hero__description,
+  .flow18-hero__actions {
+    position: static;
+  }
+
+  .flow18-hero__background {
+    height: auto;
+  }
+
+  .flow18-hero__product,
+  .flow18-hero__title,
+  .flow18-hero__description,
+  .flow18-hero__actions {
+    margin-inline: 20px;
+    margin-top: 16px;
+  }
+
+  .flow18-hero__product {
+    margin-top: 28px;
+  }
+
+  .flow18-hero__description {
+    white-space: normal;
+    word-break: keep-all;
+  }
+
+  .flow18-hero__actions {
+    flex-wrap: wrap;
+    padding-bottom: 32px;
+  }
+
+  .flow18-hero__button {
+    flex: 1 1 135px;
+  }
+
+  .flow18-overview__layout,
+  .flow18-structure__inner,
+  .flow18-features__inner,
+  .flow18-kit__inner,
+  .flow18-specifications__inner {
+    width: calc(100% - 40px);
+    padding-block: 56px;
+  }
+
+  .flow18-overview__title,
+  .flow18-structure__title,
+  .flow18-features__title,
+  .flow18-kit__title,
+  .flow18-specifications__title {
+    font-size: clamp(24px, 7vw, 32px);
+    line-height: 1.35;
+  }
+
+  .flow18-overview__description,
+  .flow18-structure__description,
+  .flow18-features__description,
+  .flow18-kit__description,
+  .flow18-specifications__description {
+    font-size: 15px;
+    word-break: keep-all;
+  }
+
+  .flow18-features__grid,
+  .flow18-specifications__intro {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .flow18-feature-card {
+    padding: 24px;
+  }
+
+  .flow18-feature-card__keyword {
+    font-size: 48px;
+  }
+
+  .flow18-feature-card__title {
+    font-size: 24px;
+  }
+
+  .flow18-specifications__image {
+    grid-area: auto;
+    margin-top: 24px;
+  }
+
+  .flow18-specifications__table th,
+  .flow18-specifications__table td {
+    padding: 12px 6px;
+    font-size: 12px;
+  }
+
+  .flow18-specifications__table th {
+    width: 31%;
+    word-break: keep-all;
+  }
+}
+
+@media (max-width: 480px) {
+  .flow18-kit__lists {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
 }

@@ -22,13 +22,12 @@ const FEATURE_CARDS = [
     title: '4시간 무선 사용',
     description: (
       <>
-        96Wh 내장 배터리를 기반으로 전원선 없이
+        96Wh 내장 배터리를 기반으로 전원선 없이{' '}
         <br />
         사용할 수 있도록 설계했습니다.
       </>
     ),
     image: '/assets/images/flow18/4P-1.png',
-    imageClass: 'flow18-feature-card__image--battery',
     note: (
       <>
         ※ 제품 표준모드 200nit 기준
@@ -42,13 +41,12 @@ const FEATURE_CARDS = [
     title: '터치 디스플레이',
     description: (
       <>
-        화면을 직접 터치해 메뉴와 콘텐츠를 선택하는
+        화면을 직접 터치해 메뉴와 콘텐츠를 선택하는{' '}
         <br />
         직관적인 조작 경험을 제공합니다.
       </>
     ),
     image: '/assets/images/flow18/4P-2.png',
-    imageClass: '',
     note: null,
   },
   {
@@ -56,13 +54,12 @@ const FEATURE_CARDS = [
     title: '스마트 리모컨',
     description: (
       <>
-        기본 조작과 음성 검색을 지원하는 스마트 리모컨으로
+        기본 조작과 음성 검색을 지원하는 스마트 리모컨으로{' '}
         <br />
         화면에서 떨어져 있어도 편리하게 사용할 수 있습니다.
       </>
     ),
     image: '/assets/images/flow18/4P-3.png',
-    imageClass: '',
     note: null,
   },
 ] as const;
@@ -219,7 +216,7 @@ export function Flow18Page() {
                 <p className="flow18-feature-card__description">{card.description}</p>
                 {card.note && <p className="flow18-feature-card__note">{card.note}</p>}
                 <img
-                  className={`flow18-feature-card__image ${card.imageClass}`}
+                  className="flow18-feature-card__image"
                   src={card.image}
                   alt=""
                   width={424}

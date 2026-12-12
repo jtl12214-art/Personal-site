@@ -23,7 +23,6 @@ export const FOOTER_ITEMS: readonly NavItem[] = [
   { label: 'FLOW 18', to: ROUTES.FLOW18 },
   { label: 'PIVOT 27', to: ROUTES.PIVOT27 },
   { label: 'ESG', to: ROUTES.ESG },
-  { label: '뉴스룸', to: ROUTES.NEWSROOM },
   { label: '고객지원', to: ROUTES.SUPPORT },
 ];
 
