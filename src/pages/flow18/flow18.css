@@ -40,7 +40,7 @@
 
 .flow18-hero__description {
   top: calc(552 / 1080 * 100%);
-  font-size: 24px;
+  font-size: 20px;
   font-weight: 400;
   line-height: 1.5;
   white-space: nowrap;
@@ -135,13 +135,21 @@
 .flow18-structure__description {
   margin: 20px 0 0;
   color: #666666;
-  font-size: 18px;
-  font-weight: 400;
-  line-height: 1.5;
+}
+
+.flow18-overview__description,
+.flow18-structure__description,
+.flow18-features__description,
+.flow18-kit__description,
+.flow18-specifications__description {
+  font-size: var(--rv-fs-16);
+  font-weight: var(--rv-fw-regular);
+  line-height: 1.7;
+  letter-spacing: 0;
 }
 
 .flow18-overview__details {
-  margin-top: 13px;
+  margin-top: 28px;
   border-bottom: 1px solid #d7e2f0;
 }
 
@@ -175,7 +183,7 @@
 
 .flow18-overview__detail p {
   margin-top: 14px;
-  font-size: 14px;
+  line-height: 1.6;
 }
 
 .flow18-structure {
@@ -208,6 +216,7 @@
 .flow18-structure__item {
   display: grid;
   grid-template-columns: 22px 1fr;
+  align-content: center;
   align-items: start;
   min-height: 84px;
   padding: 9px 22px;
@@ -284,9 +293,6 @@
 
 .flow18-features__description {
   margin: 18px 0 0;
-  font-size: 16px;
-  font-weight: 400;
-  line-height: 1.5;
   text-align: center;
 }
 
@@ -319,7 +325,7 @@
 .flow18-feature-card__keyword span {
   margin-left: 4px;
   font-size: 30px;
-  vertical-align: 0.8em;
+  vertical-align: baseline;
 }
 
 .flow18-feature-card__title {
@@ -331,6 +337,7 @@
 
 .flow18-feature-card__description {
   margin: 12px 0 0;
+  min-height: 2lh;
   font-size: 16px;
   font-weight: 400;
   line-height: 1.5;
@@ -386,9 +393,6 @@
 .flow18-specifications__description {
   margin: 20px 0 0;
   color: #5f6f82;
-  font-size: 16px;
-  font-weight: 400;
-  line-height: 1.5;
 }
 
 .flow18-kit__lists {
@@ -398,13 +402,14 @@
   margin-top: 93px;
 }
 
-.flow18-kit__list {
+.flow18-kit__list--included {
   padding-top: 20px;
-  border-top: 2px solid #e9f1fb;
+  border-top: 2px solid #1155b8;
 }
 
-.flow18-kit__list--included {
-  border-top-color: #1155b8;
+.flow18-kit__list--accessories {
+  padding-top: 21px;
+  border-top: 1px solid #666666;
 }
 
 .flow18-kit__list h3 {
@@ -441,10 +446,6 @@
 
 .flow18-specifications__intro {
   padding-top: 38px;
-}
-
-.flow18-specifications__description {
-  font-size: 16px;
 }
 
 .flow18-specifications__description::after {
@@ -496,6 +497,7 @@
 
 .flow18-specifications__table td {
   color: #586b82;
+  font-size: 12px;
   font-weight: 400;
 }
 
@@ -513,7 +515,7 @@
   }
 
   .flow18-hero__description {
-    font-size: max(14px, 1.25vw);
+    font-size: max(14px, 1.041667vw);
   }
 
   .flow18-hero__actions {
@@ -549,6 +551,10 @@
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
     align-items: center;
     gap: 32px;
+  }
+
+  .flow18-overview__details {
+    margin-bottom: -15px;
   }
 
   .flow18-overview__content,
@@ -598,6 +604,7 @@
 
   .flow18-feature-card__description {
     font-size: clamp(14px, 1.1vw, 16px);
+    text-wrap: balance;
   }
 
   .flow18-feature-card__description br {
@@ -739,7 +746,7 @@
   .flow18-features__description,
   .flow18-kit__description,
   .flow18-specifications__description {
-    font-size: 15px;
+    font-size: var(--rv-fs-14);
     word-break: keep-all;
   }
 

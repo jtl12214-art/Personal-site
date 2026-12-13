@@ -211,7 +211,7 @@ export function ESGPage() {
               <p className="esg-eyebrow">ESG PERFORMANCE</p>
               <h2 id="esg-performance-title" className="esg-section-title">ESG 평가등급</h2>
             </div>
-            <p className="esg-performance__agency">2025년 기준, 평가기관 한국기업 지배구조원(KCGS)</p>
+            <p className="esg-performance__agency">2026년 기준, 평가기관 한국기업지배구조원(KCGS)</p>
           </div>
           <p className="esg-performance__notice">
             RV는 환경, 사회, 지배구조 전반에서 책임 있는 경영을 실천하며, 지속가능한 미래를 위한 기준을 높여가고 있습니다.

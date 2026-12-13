@@ -1225,8 +1225,17 @@
 .p27-specifications__description {
   margin: 20px 0 0;
   color: #5f6f82;
-  font-size: 15px;
+}
+
+.p27-room__description,
+.p27-rotation__description,
+.p27-features__intro,
+.p27-battery__description,
+.p27-specifications__description {
+  font-size: var(--rv-fs-16);
+  font-weight: var(--rv-fw-regular);
   line-height: 1.7;
+  letter-spacing: 0;
 }
 
 .p27-room__features {
@@ -1377,8 +1386,6 @@
 .p27-features__intro {
   margin: 20px 0 0;
   color: #ffffff;
-  font-size: 14px;
-  line-height: 1.6;
   text-align: center;
 }
 
@@ -1416,6 +1423,16 @@
 
 .p27-feature-card--touch .p27-feature-card__copy {
   flex: 0 0 300px;
+  min-width: min-content;
+}
+
+.p27-feature-card--touch .p27-feature-card__copy strong {
+  margin-top: 26px;
+}
+
+.p27-feature-card--touch .p27-feature-card__copy p {
+  margin-top: 20px;
+  white-space: nowrap;
 }
 
 .p27-feature-card h3 {
@@ -1430,6 +1447,7 @@
   margin: 16px 0 0;
   color: #ffffff;
   font-size: 13px;
+  font-weight: var(--rv-fw-regular);
   line-height: 1.65;
 }
 
@@ -1483,6 +1501,11 @@
 .p27-feature-card--uhd h3 span {
   font-size: 72px;
   font-weight: 700;
+}
+
+.p27-feature-card--uhd :is(strong, p) {
+  position: relative;
+  top: -12px;
 }
 
 .p27-battery {
@@ -1622,9 +1645,7 @@
 }
 
 .p27-specifications__intro h2 {
-  font-size: min(40px, 10cqi);
   letter-spacing: 0;
-  white-space: nowrap;
   word-break: keep-all;
 }
 
@@ -1682,7 +1703,14 @@
 
 .p27-specifications__table td {
   color: #586b82;
+  font-size: 12px;
   font-weight: 400;
+}
+
+@media (max-width: 1607px) {
+  .p27-specifications__intro h2 {
+    font-size: clamp(32px, 2.85vw, 46px);
+  }
 }
 
 @media (max-width: 1500px) {
@@ -1923,11 +1951,16 @@
     line-height: 1.4;
   }
 
+  .p27-specifications__intro h2 {
+    font-size: clamp(24px, 7vw, 32px);
+  }
+
   .p27-room__description,
   .p27-rotation__description,
+  .p27-features__intro,
   .p27-battery__description,
   .p27-specifications__description {
-    font-size: 14px;
+    font-size: var(--rv-fs-14);
   }
 
   .p27-room__features {
@@ -1966,10 +1999,6 @@
   .p27-features__title {
     font-size: 34px;
     line-height: 1.4;
-  }
-
-  .p27-features__intro {
-    font-size: 14px;
   }
 
   .p27-features__grid {
@@ -2095,7 +2124,6 @@
   .p27-room__title,
   .p27-rotation__title,
   .p27-battery__title,
-  .p27-specifications__intro h2,
   .p27-features__title {
     font-size: 29px;
   }
@@ -2177,6 +2205,9 @@
   .p27-specifications__table th,
   .p27-specifications__table td {
     padding-inline: 6px;
+  }
+
+  .p27-specifications__table th {
     font-size: 11px;
   }
 }

@@ -101,15 +101,15 @@ export function Pivot27Page() {
             <article className="p27-feature-card p27-feature-card--touch">
               <div className="p27-feature-card__copy">
                 <h3>터치와 리모컨으로<br />더 간편하게.</h3>
-                <p>터치 조작과 스마트 리모컨으로 원하는 콘텐츠를 직관적으로 선택하세요.</p>
-                <strong>터치 디스플레이 · 구글 어시스턴트</strong>
+                <strong>터치 디스플레이 · 스마트 리모컨</strong>
+                <p>터치 조작과 스마트 리모컨으로<br />원하는 콘텐츠를 직관적으로 선택하세요.</p>
               </div>
               <img src="/assets/images/pivot27/4P-1.png" alt="PIVOT 27 화면을 손가락으로 터치하는 모습" width={320} height={460} />
             </article>
             <article className="p27-feature-card p27-feature-card--smart">
               <div className="p27-feature-card__copy">
                 <h3>보고 싶은 콘텐츠를<br />한곳에서 편리하게.</h3>
-                <strong>RAM 8GB　저장 공간 64GB</strong>
+                <strong>8GB RAM · 64GB 저장 공간</strong>
                 <p>Google TV와 8GB RAM, 64GB 저장 공간으로 다양한 콘텐츠를 즐길 수 있습니다.</p>
               </div>
               <img src="/assets/images/pivot27/4P-2.png" alt="Google TV 콘텐츠가 표시된 PIVOT 27" width={170} height={170} />
@@ -117,8 +117,8 @@ export function Pivot27Page() {
             <article className="p27-feature-card p27-feature-card--uhd">
               <div className="p27-feature-card__copy">
                 <h3><span>4K</span>로 더 선명하게.</h3>
-                <strong>3840 × 2160</strong>
-                <p>27형 IPS 디스플레이에 담은 선명한 화질.<br />작은 디테일까지 또렷하게 감상할 수 있습니다.</p>
+                <strong>27형 IPS · 3840 × 2160</strong>
+                <p>선명한 4K 해상도와 IPS 패널로 작은 디테일까지 또렷하게 감상할 수 있습니다.</p>
               </div>
               <img src="/assets/images/pivot27/4P-3.png" alt="PIVOT 27 4K 화면의 디테일" width={170} height={170} />
             </article>
@@ -154,7 +154,7 @@ export function Pivot27Page() {
         <div className="p27-specifications__inner">
           <div className="p27-specifications__intro">
             <h2 id="p27-specifications-title">PIVOT 27,<br />필요한 정보를 자세히.</h2>
-            <p className="p27-specifications__description">디스플레이부터 스마트 기능,<br />배터리와 연결 방식까지.<br />PIVOT 27의 주요 사양을 확인하세요.</p>
+            <p className="p27-specifications__description">디스플레이부터 스마트 기능, 배터리와 연결 방식까지.<br />PIVOT 27의 주요 사양을 확인하세요.</p>
             <img className="p27-specifications__image" src="/assets/images/pivot27/6P.png" alt="PIVOT 27 화면 베젤과 아이보리 프레임 디테일" width={410} height={545} />
           </div>
           <table className="p27-specifications__table" aria-label="PIVOT 27 제품 상세 사양">

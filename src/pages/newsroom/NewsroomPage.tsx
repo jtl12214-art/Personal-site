@@ -31,7 +31,7 @@ function ArticleDetail({ article, onReturn }: { article: NewsArticle; onReturn: 
         )}
       </div>
       <button className="news-detail__return" type="button" onClick={onReturn}>
-        <svg width="18" height="16" viewBox="0 0 18 16" aria-hidden="true">
+        <svg width="16" height="14" viewBox="0 0 18 16" aria-hidden="true">
           <path d="M16 8H1M8 15L1 8L8 1" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
         뉴스룸 목록
@@ -57,7 +57,6 @@ export function NewsroomPage() {
     <main className="newsroom">
       <section className="news-list" aria-labelledby="news-title">
         <header className="news-list__header">
-          <p>RV NEWSROOM</p>
           <h1 id="news-title">RV의 소식을 전합니다.</h1>
           <p>기술과 브랜드, 기업의 새로운 이야기를 만나보세요.</p>
         </header>

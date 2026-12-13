@@ -506,12 +506,6 @@ html:has(.esg-page) {
   }
 }
 
-@media (min-width: 1500px) {
-  .esg-certificate__inner {
-    grid-template-columns: 42% max-content max-content;
-  }
-}
-
 @media (min-width: 761px) and (max-width: 1100px) {
   .esg-content-section {
     min-height: 0;

@@ -19,16 +19,9 @@
   border-bottom: 1px solid #666666;
 }
 
-.news-list__header p:first-child {
-  color: #195bb4;
-  font-size: 14px;
-  font-weight: 700;
-  line-height: 20px;
-}
-
 .news-list h1 {
-  margin: 16px 0 20px;
-  font-size: 30px;
+  margin: 0 0 20px;
+  font-size: 32px;
   font-weight: 700;
   line-height: 60px;
 }
@@ -73,7 +66,7 @@
   width: 100%;
   padding: 28px 64px 30px 0;
   text-align: left;
-  font-size: 24px;
+  font-size: 20px;
   font-weight: 400;
   line-height: 30px;
 }
