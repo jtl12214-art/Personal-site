@@ -42,13 +42,13 @@ export function Pivot27Page() {
             공간에 맞는 몰입의 순간을 완성합니다.
           </p>
           <div className="p27-hero__actions">
-            <a className="p27-hero__button" href="#pivot27-overview">제품 자세히 보기</a>
+            <a className="p27-hero__button" href="#pivot27-room">제품 특징 보기</a>
             <a className="p27-hero__button" href="#pivot27-specifications">주요 사양 확인</a>
           </div>
         </div>
       </section>
 
-      <section className="p27-room" aria-labelledby="p27-room-title">
+      <section className="p27-room" id="pivot27-room" aria-labelledby="p27-room-title">
         <div className="p27-room__inner">
           <img className="p27-room__image" src="/assets/images/pivot27/2P.png" alt="생활 공간에서 PIVOT 27을 옮기는 모습" width={900} height={675} />
           <div className="p27-room__content">
@@ -86,9 +86,9 @@ export function Pivot27Page() {
               </article>
             </div>
           </div>
-          <div className="p27-rotation__views" aria-label="가로 화면과 세로 화면">
-            <figure className="p27-rotation__view"><figcaption>가로 화면</figcaption><img src="/assets/images/pivot27/3P-1.png" alt="가로 방향 PIVOT 27" width={338} height={610} /></figure>
-            <figure className="p27-rotation__view"><figcaption>세로 화면</figcaption><img src="/assets/images/pivot27/3P-2.png" alt="세로 방향 PIVOT 27" width={338} height={610} /></figure>
+          <div className="p27-rotation__views" aria-label="LANDSCAPE 가로형 디스플레이 / PORTRAIT 세로형 디스플레이">
+            <figure className="p27-rotation__view"><figcaption>LANDSCAPE <small>가로형 디스플레이</small></figcaption><img src="/assets/images/pivot27/3P-1.png" alt="가로 방향 PIVOT 27" width={338} height={610} /></figure>
+            <figure className="p27-rotation__view"><figcaption>PORTRAIT <small>세로형 디스플레이</small></figcaption><img src="/assets/images/pivot27/3P-2.png" alt="세로 방향 PIVOT 27" width={338} height={610} /></figure>
           </div>
         </div>
       </section>

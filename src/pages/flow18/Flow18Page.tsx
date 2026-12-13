@@ -103,7 +103,7 @@ export function Flow18Page() {
 
         <div className="flow18-hero__actions" aria-label="FLOW 18 안내">
           <a className="flow18-hero__button" href="#flow18-overview">
-            제품 자세히 보기
+            제품 특징 보기
           </a>
           <a className="flow18-hero__button" href="#flow18-specifications">
             주요 사양 확인
