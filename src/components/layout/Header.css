@@ -66,9 +66,9 @@
   display: block;
   padding: 8px 0;
   color: var(--rv-header-fg);
-  font-size: var(--rv-fs-16);
-  font-weight: var(--rv-fw-regular);
-  line-height: 1.25;
+  font-size: var(--rv-fs-14);
+  font-weight: var(--rv-fw-medium);
+  line-height: 20px;
   white-space: nowrap;
   transition: opacity 0.2s ease;
 }

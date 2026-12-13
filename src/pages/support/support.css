@@ -65,7 +65,7 @@
 }
 
 .support-flagship > p {
-  line-height: 150%;
+  line-height: 2;
 }
 
 .support-flagship > p,
@@ -134,6 +134,11 @@
   font-size: 14px;
 }
 
+.support-directory th:nth-child(3),
+.support-directory td:nth-child(3) {
+  text-align: center;
+}
+
 .support-directory thead tr {
   height: 52px;
 }
@@ -155,6 +160,11 @@
 .support-card-info a:hover {
   text-decoration: underline;
   text-underline-offset: 4px;
+}
+
+.support-directory td:nth-child(2),
+.support-directory td:nth-child(3) {
+  font-size: 14px;
 }
 
 .support-directory td:nth-child(3) {
@@ -185,7 +195,6 @@
 }
 
 .support-notes p + p { margin-top: 13px; }
-.support-notes p:last-child { margin-top: 28px; }
 
 .support-accessories {
   min-height: 992px;
@@ -344,10 +353,6 @@
   grid-column: 1 / -1;
 }
 
-.support-field b {
-  margin-left: 6px;
-}
-
 .support-field :is(input, select, textarea) {
   display: block;
   width: 100%;
@@ -436,20 +441,20 @@
   display: flex;
   align-items: center;
   margin-left: 26px;
-  gap: 9px;
+  gap: 4px;
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
 }
 
 .support-consent input {
+  margin-right: 5px;
   width: 18px;
   height: 18px;
   accent-color: #1155b8;
 }
 
 .support-consent b {
-  margin-left: 16px;
   color: #1155b8;
 }
 
@@ -467,7 +472,15 @@
   background: #f5f7fa;
 }
 
+.support-policy p {
+  line-height: 20px;
+}
+
 .support-policy button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   width: 163px;
   height: 37px;
   background: #1155b8;
@@ -477,7 +490,7 @@
 }
 
 .support-policy button span {
-  margin-left: 16px;
+  transform: scale(1.25);
 }
 
 .support-policy button:disabled {

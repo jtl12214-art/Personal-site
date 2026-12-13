@@ -28,7 +28,7 @@
 
 .news-list h1 {
   margin: 16px 0 20px;
-  font-size: 48px;
+  font-size: 30px;
   font-weight: 700;
   line-height: 60px;
 }
@@ -125,7 +125,6 @@
 }
 
 .news-detail__header {
-  position: relative;
   min-height: 261px;
   border-bottom: 1px solid #dde4ec;
 }
@@ -142,14 +141,6 @@
   margin-top: 15px;
   font-size: 16px;
   line-height: 24px;
-}
-
-.news-detail__header span {
-  position: absolute;
-  top: 0;
-  right: 0;
-  font-size: 12px;
-  line-height: 18px;
 }
 
 .news-detail__header p,
@@ -212,17 +203,17 @@
   padding-bottom: 21px;
   border-bottom: 1px solid #dde4ec;
   color: #1155b8;
-  font-size: 16px;
+  font-size: 13px;
   font-weight: 500;
   line-height: 24px;
 }
 
 .news-detail__return {
-  position: relative;
   display: flex;
   width: 158px;
   height: 48px;
   margin-top: 41px;
+  gap: 8px;
   align-items: center;
   justify-content: center;
   border: 1.2px solid #c8d2de;
@@ -230,11 +221,6 @@
   color: #222222;
   font-size: 14px;
   font-weight: 700;
-}
-
-.news-detail__return svg {
-  position: absolute;
-  left: 9px;
 }
 
 .newsroom button:focus-visible,

@@ -81,7 +81,6 @@ function CenterDirectory() {
         <p>평일 09:00~18:00 · 점심시간 12:00~13:00</p>
         <p>토요일 운영: {centers.filter((center) => center.saturday).map((center) => center.city).join(' · ')} (09:00~13:00)</p>
         <p>일요일·공휴일 전 지점 휴무</p>
-        <p>※ 본 서비스센터 주소와 연락처는 RV 브랜드 홈페이지 제작을 위한 가상 정보이며, 실제 운영 장소 및 연결 가능한 전화번호가 아닙니다.</p>
       </div>
     </section>
   );

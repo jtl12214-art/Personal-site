@@ -11,7 +11,6 @@ function ArticleDetail({ article, onReturn }: { article: NewsArticle; onReturn: 
       <header className="news-detail__header">
         <h2 id="news-headline">{article.headline}</h2>
         <time dateTime={article.date.replaceAll('.', '-')}>{article.date.replaceAll('.', '. ')}</time>
-        <span>NEWSROOM / 기업 소식</span>
         <p>{article.introduction}</p>
       </header>
       <div className="news-detail__photos">
