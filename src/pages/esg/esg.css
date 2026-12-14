@@ -755,8 +755,118 @@ html:has(.esg-page) {
   }
 }
 
+/* Scroll-reveal motions (MEDIUM) */
+
+/* PAGE 01 — ESG HERO: 배경 Soft Zoom */
+.esg-hero__image {
+  transform: scale(1);
+  transition: transform 6.5s cubic-bezier(0.25, 0.1, 0.25, 1);
+  will-change: transform;
+}
+
+.esg-hero.is-visible .esg-hero__image {
+  transform: scale(1.02);
+}
+
+/* PAGE 02 — ENVIRONMENT: 카드 순차 등장 */
+.esg-environment .esg-section-heading,
+.esg-environment .esg-action {
+  opacity: 0;
+  transform: translateY(28px);
+  transition:
+    opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.esg-environment .esg-section-heading {
+  transform: translateY(24px);
+  transition-duration: 0.8s;
+}
+
+.esg-environment .esg-action:nth-child(1) {
+  transition-delay: 0.22s;
+}
+
+.esg-environment .esg-action:nth-child(2) {
+  transition-delay: 0.48s;
+}
+
+.esg-environment .esg-action:nth-child(3) {
+  transition-delay: 0.74s;
+}
+
+.esg-environment.is-visible .esg-section-heading,
+.esg-environment.is-visible .esg-action {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* PAGE 03 — SOCIAL: 카드 동시 Fade In */
+.esg-social .esg-section-heading {
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.esg-social .esg-action {
+  opacity: 0;
+  transition: opacity 1.05s cubic-bezier(0.22, 1, 0.36, 1) 0.18s;
+}
+
+.esg-social.is-visible .esg-section-heading {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.esg-social.is-visible .esg-action {
+  opacity: 1;
+}
+
+/* PAGE 04 — GOVERNANCE: 항목별 순차 등장 */
+.esg-governance__heading,
+.esg-governance__item {
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.esg-governance__item:nth-child(1) {
+  transition-delay: 0.2s;
+}
+
+.esg-governance__item:nth-child(2) {
+  transition-delay: 0.42s;
+}
+
+.esg-governance__item:nth-child(3) {
+  transition-delay: 0.64s;
+}
+
+.esg-governance.is-visible .esg-governance__heading,
+.esg-governance.is-visible .esg-governance__item {
+  opacity: 1;
+  transform: translateY(0);
+}
+
 @media (prefers-reduced-motion: reduce) {
   html:has(.esg-page) {
     scroll-behavior: auto;
+  }
+
+  .esg-hero__image,
+  .esg-environment .esg-section-heading,
+  .esg-environment .esg-action,
+  .esg-social .esg-section-heading,
+  .esg-social .esg-action,
+  .esg-governance__heading,
+  .esg-governance__item {
+    opacity: 1;
+    transform: none;
+    transition: none;
+    will-change: auto;
   }
 }

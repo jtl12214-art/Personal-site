@@ -1,6 +1,44 @@
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ROUTES } from '@/constants/routes';
 import './about.css';
+
+function useRevealOnView<T extends HTMLElement>(options?: IntersectionObserverInit) {
+  const ref = useRef<T | null>(null);
+  const [visible, setVisible] = useState(() => {
+    if (typeof window === 'undefined') return true;
+    return (
+      typeof IntersectionObserver === 'undefined' ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    );
+  });
+  const threshold = options?.threshold ?? 0.05;
+  const rootMargin = options?.rootMargin ?? '0px';
+
+  useEffect(() => {
+    if (visible) return;
+    const node = ref.current;
+    if (!node) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            setVisible(true);
+            observer.unobserve(entry.target);
+            break;
+          }
+        }
+      },
+      { threshold, rootMargin },
+    );
+
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [visible, threshold, rootMargin]);
+
+  return { ref, visible };
+}
 
 const VALUE_CARDS = [
   {
@@ -35,9 +73,29 @@ function ArrowIcon() {
 }
 
 export function AboutPage() {
+  const { ref: heroRef, visible: heroVisible } = useRevealOnView<HTMLElement>({
+    threshold: 0.05,
+  });
+  const { ref: philosophyRef, visible: philosophyVisible } = useRevealOnView<HTMLElement>({
+    threshold: 0.12,
+    rootMargin: '0px 0px -80px 0px',
+  });
+  const { ref: valuesRef, visible: valuesVisible } = useRevealOnView<HTMLDivElement>({
+    threshold: 0.08,
+    rootMargin: '0px 0px -80px 0px',
+  });
+  const { ref: futureRef, visible: futureVisible } = useRevealOnView<HTMLDivElement>({
+    threshold: 0.1,
+    rootMargin: '0px 0px -80px 0px',
+  });
+
   return (
     <main className="about">
-      <section className="about-hero" aria-labelledby="about-hero-title">
+      <section
+        ref={heroRef}
+        className={`about-hero${heroVisible ? ' is-visible' : ''}`}
+        aria-labelledby="about-hero-title"
+      >
         <img
           className="about-hero__bg"
           src="/assets/images/about/1P.png"
@@ -62,7 +120,11 @@ export function AboutPage() {
         <span className="about-hero__line" aria-hidden="true" />
       </section>
 
-      <section className="about-philosophy" aria-labelledby="about-philosophy-title">
+      <section
+        ref={philosophyRef}
+        className={`about-philosophy${philosophyVisible ? ' is-visible' : ''}`}
+        aria-labelledby="about-philosophy-title"
+      >
         <div className="about-philosophy__text">
           <h2 id="about-philosophy-title" className="about-philosophy__title">
             화면보다 먼저,
@@ -84,8 +146,8 @@ export function AboutPage() {
         />
       </section>
 
-      <section className="about-values" aria-labelledby="about-values-title">
-        <div className="about-values__inner">
+      <section className={`about-values${valuesVisible ? ' is-visible' : ''}`} aria-labelledby="about-values-title">
+        <div ref={valuesRef} className="about-values__inner">
           <h2 id="about-values-title" className="about-values__title">
             생활을 위한 디자인에는
             <br />
@@ -111,8 +173,8 @@ export function AboutPage() {
         </div>
       </section>
 
-      <section className="about-future" aria-labelledby="about-future-title">
-        <div className="about-future__inner">
+      <section className={`about-future${futureVisible ? ' is-visible' : ''}`} aria-labelledby="about-future-title">
+        <div ref={futureRef} className="about-future__inner">
           <div className="about-future__text">
             <h2 id="about-future-title" className="about-future__title">
               생활의 변화에 맞춰,

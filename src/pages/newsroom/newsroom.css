@@ -360,3 +360,239 @@
     width: 100%;
   }
 }
+
+/* Scroll-reveal & interaction motions (LOW) */
+
+/* PAGE 01 — 영역 01. 타이틀 Fade Up */
+.news-list__header h1,
+.news-list__header p:last-child {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.news-list__header p:last-child {
+  transition-delay: 0.08s;
+}
+
+.news-list__header.is-visible h1,
+.news-list__header.is-visible p:last-child {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* PAGE 01 — 영역 02. 뉴스 목록 순차 등장 */
+.news-list li {
+  opacity: 0;
+  transform: translateY(16px);
+  transition:
+    opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--item-delay, 0ms);
+}
+
+.news-list__grid.is-visible li {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* PAGE 01 — 영역 03. 대표 이미지 Fade In */
+.news-list__cover img {
+  opacity: 0;
+  transition: opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.18s;
+}
+
+.news-list__grid.is-visible .news-list__cover img {
+  opacity: 1;
+}
+
+/* PAGE 01 — 영역 04. 뉴스 항목 Hover 색상 전환 + 화살표 */
+.news-list li button {
+  transition: color 0.3s ease;
+}
+
+.news-list li svg {
+  transition:
+    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.3s ease;
+}
+
+/* PAGE 02 — 영역 01 & 02. 상세 페이지 위→아래 슬라이드 전환 및 이미지 Fade In */
+@keyframes newsDetailSlideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-60px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes newsDetailSlideUp {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-60px);
+  }
+}
+
+@keyframes newsDetailImageFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.news-detail__inner {
+  opacity: 0;
+  transform: translateY(-60px);
+}
+
+.news-detail.is-visible .news-detail__inner {
+  animation: newsDetailSlideDown 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.news-detail.is-returning .news-detail__inner {
+  animation: newsDetailSlideUp 0.65s cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+.news-detail__photos img {
+  opacity: 0;
+}
+
+.news-detail.is-visible .news-detail__photos img {
+  animation: newsDetailImageFadeIn 0.75s ease-out 0.15s both;
+}
+
+/* PAGE 02 — 영역 04. 목록 버튼 배경 색상 전환 */
+.news-detail__return {
+  transition:
+    background-color 0.3s ease,
+    border-color 0.3s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .news-list li button:hover {
+    color: #1155b8;
+  }
+
+  .news-list li button:hover svg {
+    color: #1155b8;
+    transform: translateX(5px);
+  }
+
+  .news-detail__return:hover {
+    background: #f5f7fa;
+    border-color: #1155b8;
+  }
+}
+
+/* 연도별 필터 안내 모달 */
+.newsroom-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(12, 36, 71, 0.45);
+}
+
+.newsroom-modal {
+  width: min(100%, 440px);
+  padding: 28px 28px 24px;
+  border: 1px solid #dde4ec;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #222222;
+  box-shadow: 0 20px 48px rgba(12, 36, 71, 0.16);
+}
+
+.newsroom-modal__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.newsroom-modal__header h2 {
+  margin: 0;
+  color: #0c2447;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.newsroom-modal__close {
+  display: inline-flex;
+  width: 32px;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  color: #65748a;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.newsroom-modal__close:hover {
+  color: #0c2447;
+}
+
+.newsroom-modal__body {
+  margin: 14px 0 0;
+  color: #5f6f82;
+  font-size: 14px;
+  line-height: 1.7;
+  word-break: keep-all;
+}
+
+.newsroom-modal__actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 24px;
+}
+
+.newsroom-modal__confirm {
+  min-width: 88px;
+  height: 40px;
+  padding-inline: 20px;
+  border-radius: 6px;
+  background: #1155b8;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  transition: background-color 0.25s ease;
+}
+
+.newsroom-modal__confirm:hover {
+  background: #0c2447;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .news-list__header h1,
+  .news-list__header p:last-child,
+  .news-list li,
+  .news-list__cover img,
+  .news-detail__inner,
+  .news-detail__photos img {
+    opacity: 1;
+    transform: none;
+    transition: none;
+    animation: none;
+  }
+
+  .news-list li button,
+  .news-list li svg,
+  .news-detail__return,
+  .newsroom-modal__confirm {
+    transition: none;
+  }
+}

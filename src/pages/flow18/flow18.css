@@ -897,3 +897,267 @@
     gap: 32px;
   }
 }
+
+/* Scroll-reveal motions (HIGH) */
+
+/* PAGE 01 — HERO: 배경 Soft Zoom */
+.flow18-hero__background {
+  transform: scale(1);
+  transition: transform 6.5s cubic-bezier(0.25, 0.1, 0.25, 1);
+  will-change: transform;
+}
+
+.flow18-hero.is-visible .flow18-hero__background {
+  transform: scale(1.02);
+}
+
+/* PAGE 02 — 제품 휴대성: Image Reveal (Left-to-Right Mask) + 텍스트 순차 Fade Up */
+.flow18-overview__image {
+  clip-path: inset(0 100% 0 0 round 20px);
+  transform: scale(1.06);
+  transition:
+    clip-path 1.05s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 1.05s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: clip-path, transform;
+}
+
+.flow18-overview.is-visible .flow18-overview__image {
+  clip-path: inset(0 0% 0 0 round 20px);
+  transform: scale(1);
+}
+
+.flow18-overview__title,
+.flow18-overview__description,
+.flow18-overview__detail {
+  opacity: 0;
+  transform: translateY(28px);
+  transition:
+    opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.flow18-overview__title {
+  transition-delay: 0.15s;
+}
+
+.flow18-overview__description {
+  transform: translateY(24px);
+  transition-delay: 0.28s;
+}
+
+.flow18-overview__detail:nth-child(1) {
+  transform: translateY(20px);
+  transition-duration: 0.75s;
+  transition-delay: 0.4s;
+}
+
+.flow18-overview__detail:nth-child(2) {
+  transform: translateY(20px);
+  transition-duration: 0.75s;
+  transition-delay: 0.52s;
+}
+
+.flow18-overview.is-visible .flow18-overview__title,
+.flow18-overview.is-visible .flow18-overview__description,
+.flow18-overview.is-visible .flow18-overview__detail {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* PAGE 03 — 제품 구조 및 특징: 번호 연동 순차 등장 */
+.flow18-structure__title,
+.flow18-structure__description,
+.flow18-structure__item {
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.flow18-structure__description {
+  transition-delay: 0.12s;
+}
+
+.flow18-structure__image {
+  opacity: 0;
+  transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.15s;
+}
+
+.flow18-structure__marker {
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.5);
+  transition:
+    opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.flow18-structure__item:nth-child(1),
+.flow18-structure__marker--strap {
+  transition-delay: 0.28s;
+}
+
+.flow18-structure__item:nth-child(2),
+.flow18-structure__marker--stand {
+  transition-delay: 0.5s;
+}
+
+.flow18-structure__item:nth-child(3),
+.flow18-structure__marker--dock {
+  transition-delay: 0.72s;
+}
+
+.flow18-structure.is-visible .flow18-structure__title,
+.flow18-structure.is-visible .flow18-structure__description,
+.flow18-structure.is-visible .flow18-structure__item {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.flow18-structure.is-visible .flow18-structure__image {
+  opacity: 1;
+}
+
+.flow18-structure.is-visible .flow18-structure__marker {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+/* PAGE 04 — 제품 활용 및 구성 카드: 좌→우 카드 순차 등장 */
+.flow18-features__title,
+.flow18-features__description,
+.flow18-feature-card {
+  opacity: 0;
+  transform: translateY(32px);
+  transition:
+    opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.flow18-features__description {
+  transform: translateY(24px);
+  transition-delay: 0.12s;
+}
+
+.flow18-feature-card {
+  transform: translateY(36px);
+}
+
+.flow18-feature-card:nth-child(1) {
+  transition-delay: 0.24s;
+}
+
+.flow18-feature-card:nth-child(2) {
+  transition-delay: 0.46s;
+}
+
+.flow18-feature-card:nth-child(3) {
+  transition-delay: 0.68s;
+}
+
+.flow18-features.is-visible .flow18-features__title,
+.flow18-features.is-visible .flow18-features__description,
+.flow18-features.is-visible .flow18-feature-card {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* PAGE 05 — 제품 구성: Image Reveal (Bottom-to-Top Mask) + 텍스트 순차 Fade Up */
+.flow18-kit__image {
+  clip-path: inset(100% 0 0 0 round 20px);
+  transform: scale(1.05);
+  transition:
+    clip-path 1.05s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 1.05s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: clip-path, transform;
+}
+
+.flow18-kit.is-visible .flow18-kit__image {
+  clip-path: inset(0% 0 0 0 round 20px);
+  transform: scale(1);
+}
+
+.flow18-kit__title,
+.flow18-kit__description,
+.flow18-kit__list {
+  opacity: 0;
+  transform: translateY(28px);
+  transition:
+    opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.flow18-kit__title {
+  transition-delay: 0.15s;
+}
+
+.flow18-kit__description {
+  transform: translateY(24px);
+  transition-delay: 0.28s;
+}
+
+.flow18-kit__list--included {
+  transform: translateY(20px);
+  transition-duration: 0.75s;
+  transition-delay: 0.4s;
+}
+
+.flow18-kit__list--accessories {
+  transform: translateY(20px);
+  transition-duration: 0.75s;
+  transition-delay: 0.54s;
+}
+
+.flow18-kit.is-visible .flow18-kit__title,
+.flow18-kit.is-visible .flow18-kit__description,
+.flow18-kit.is-visible .flow18-kit__list {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flow18-hero__background,
+  .flow18-overview__image,
+  .flow18-overview__title,
+  .flow18-overview__description,
+  .flow18-overview__detail,
+  .flow18-structure__title,
+  .flow18-structure__description,
+  .flow18-structure__item,
+  .flow18-structure__image,
+  .flow18-structure__marker,
+  .flow18-features__title,
+  .flow18-features__description,
+  .flow18-feature-card,
+  .flow18-kit__image,
+  .flow18-kit__title,
+  .flow18-kit__description,
+  .flow18-kit__list {
+    opacity: 1;
+    clip-path: none;
+    transition: none;
+    will-change: auto;
+  }
+
+  .flow18-hero__background,
+  .flow18-overview__image,
+  .flow18-overview__title,
+  .flow18-overview__description,
+  .flow18-overview__detail,
+  .flow18-structure__title,
+  .flow18-structure__description,
+  .flow18-structure__item,
+  .flow18-features__title,
+  .flow18-features__description,
+  .flow18-feature-card,
+  .flow18-kit__image,
+  .flow18-kit__title,
+  .flow18-kit__description,
+  .flow18-kit__list {
+    transform: none;
+  }
+
+  .flow18-structure__marker {
+    transform: translate(-50%, -50%);
+  }
+}

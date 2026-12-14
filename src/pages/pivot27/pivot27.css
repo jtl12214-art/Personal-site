@@ -2742,3 +2742,245 @@
     padding-inline: 6px;
   }
 }
+
+/* Scroll-reveal motions (HIGH) */
+
+/* PAGE 01 — HERO: 배경 Fade In */
+.p27-hero__image {
+  opacity: 0;
+  transition: opacity 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.p27-hero.is-visible .p27-hero__image {
+  opacity: 1;
+}
+
+/* PAGE 02 — 제품 특징: Image Reveal + 텍스트 순차 Fade Up */
+.p27-room__image {
+  clip-path: inset(0 100% 0 0 round 20px);
+  transform: scale(1.05);
+  transition:
+    clip-path 1.05s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 1.05s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: clip-path, transform;
+}
+
+.p27-room.is-visible .p27-room__image {
+  clip-path: inset(0 0% 0 0 round 20px);
+  transform: scale(1);
+}
+
+.p27-room__title,
+.p27-room__description,
+.p27-room__feature {
+  opacity: 0;
+  transform: translateY(28px);
+  transition:
+    opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.p27-room__title {
+  transition-delay: 0.15s;
+}
+
+.p27-room__description {
+  transform: translateY(24px);
+  transition-delay: 0.28s;
+}
+
+.p27-room__feature {
+  transform: translateY(20px);
+  transition-duration: 0.75s;
+}
+
+.p27-room__feature:nth-child(1) {
+  transition-delay: 0.4s;
+}
+
+.p27-room__feature:nth-child(2) {
+  transition-delay: 0.52s;
+}
+
+.p27-room__feature:nth-child(3) {
+  transition-delay: 0.64s;
+}
+
+.p27-room.is-visible .p27-room__title,
+.p27-room.is-visible .p27-room__description,
+.p27-room.is-visible .p27-room__feature {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* PAGE 03 — 제품 사용 및 화면 구성: Image Reveal + 텍스트 Fade Up */
+.p27-rotation__title,
+.p27-rotation__description,
+.p27-rotation__fact {
+  opacity: 0;
+  transform: translateY(28px);
+  transition:
+    opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.p27-rotation__description {
+  transform: translateY(24px);
+  transition-delay: 0.12s;
+}
+
+.p27-rotation__fact {
+  transform: translateY(20px);
+  transition-duration: 0.75s;
+}
+
+.p27-rotation__fact:nth-child(1) {
+  transition-delay: 0.24s;
+}
+
+.p27-rotation__fact:nth-child(2) {
+  transition-delay: 0.38s;
+}
+
+.p27-rotation.is-visible .p27-rotation__title,
+.p27-rotation.is-visible .p27-rotation__description,
+.p27-rotation.is-visible .p27-rotation__fact {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.p27-rotation__view img {
+  clip-path: inset(100% 0 0 0);
+  transform: scale(1.04);
+  transition:
+    clip-path 1s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 1s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: clip-path, transform;
+}
+
+.p27-rotation__view:nth-child(1) img {
+  transition-delay: 0.2s;
+}
+
+.p27-rotation__view:nth-child(2) img {
+  transition-delay: 0.38s;
+}
+
+.p27-rotation.is-visible .p27-rotation__view img {
+  clip-path: inset(0% 0 0 0);
+  transform: scale(1);
+}
+
+/* PAGE 04 — 제품 특징 카드: 카드 동시 Fade In */
+.p27-features__title,
+.p27-features__intro {
+  opacity: 0;
+  transform: translateY(28px);
+  transition:
+    opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.p27-features__intro {
+  transform: translateY(24px);
+  transition-delay: 0.12s;
+}
+
+.p27-feature-card {
+  opacity: 0;
+  transition: opacity 1s cubic-bezier(0.22, 1, 0.36, 1) 0.22s;
+}
+
+.p27-features.is-visible .p27-features__title,
+.p27-features.is-visible .p27-features__intro {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.p27-features.is-visible .p27-feature-card {
+  opacity: 1;
+}
+
+/* PAGE 05 — 제품 상세 구성: 전체 제품 이미지 후 충전단자·바퀴 순차 등장 */
+.p27-battery__title,
+.p27-battery__description,
+.p27-battery__stats article,
+.p27-battery__note,
+.p27-battery__detail {
+  opacity: 0;
+  transform: translateY(22px);
+  transition:
+    opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.p27-battery__description {
+  transition-delay: 0.12s;
+}
+
+.p27-battery__product {
+  opacity: 0;
+  transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.15s;
+}
+
+.p27-battery__stats article:nth-child(1) {
+  transition-delay: 0.25s;
+}
+
+.p27-battery__stats article:nth-child(2) {
+  transition-delay: 0.35s;
+}
+
+.p27-battery__stats article:nth-child(3),
+.p27-battery__detail--charging {
+  transition-delay: 0.52s;
+}
+
+.p27-battery__stats article:nth-child(4),
+.p27-battery__detail--wheels {
+  transition-delay: 0.78s;
+}
+
+.p27-battery__note {
+  transition-delay: 0.92s;
+}
+
+.p27-battery.is-visible .p27-battery__title,
+.p27-battery.is-visible .p27-battery__description,
+.p27-battery.is-visible .p27-battery__stats article,
+.p27-battery.is-visible .p27-battery__note,
+.p27-battery.is-visible .p27-battery__detail {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.p27-battery.is-visible .p27-battery__product {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .p27-hero__image,
+  .p27-room__image,
+  .p27-room__title,
+  .p27-room__description,
+  .p27-room__feature,
+  .p27-rotation__title,
+  .p27-rotation__description,
+  .p27-rotation__fact,
+  .p27-rotation__view img,
+  .p27-features__title,
+  .p27-features__intro,
+  .p27-feature-card,
+  .p27-battery__title,
+  .p27-battery__description,
+  .p27-battery__stats article,
+  .p27-battery__note,
+  .p27-battery__product,
+  .p27-battery__detail {
+    opacity: 1;
+    transform: none;
+    clip-path: none;
+    transition: none;
+    will-change: auto;
+  }
+}

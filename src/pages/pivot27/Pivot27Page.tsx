@@ -1,4 +1,42 @@
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import './pivot27.css';
+
+function useRevealOnView<T extends HTMLElement>(options?: IntersectionObserverInit) {
+  const ref = useRef<T | null>(null);
+  const [visible, setVisible] = useState(() => {
+    if (typeof window === 'undefined') return true;
+    return (
+      typeof IntersectionObserver === 'undefined' ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    );
+  });
+  const threshold = options?.threshold ?? 0.05;
+  const rootMargin = options?.rootMargin ?? '0px';
+
+  useEffect(() => {
+    if (visible) return;
+    const node = ref.current;
+    if (!node) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            setVisible(true);
+            observer.unobserve(entry.target);
+            break;
+          }
+        }
+      },
+      { threshold, rootMargin },
+    );
+
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [visible, threshold, rootMargin]);
+
+  return { ref, visible };
+}
 
 const ROOM_FEATURES = [
   {
@@ -30,9 +68,47 @@ const PRODUCT_SPECIFICATIONS = [
 ] as const;
 
 export function Pivot27Page() {
+  const { ref: heroRef, visible: heroVisible } = useRevealOnView<HTMLElement>({
+    threshold: 0.05,
+  });
+  const { ref: roomRef, visible: roomVisible } = useRevealOnView<HTMLDivElement>({
+    threshold: 0.12,
+    rootMargin: '0px 0px -80px 0px',
+  });
+  const { ref: rotationRef, visible: rotationVisible } = useRevealOnView<HTMLDivElement>({
+    threshold: 0.12,
+    rootMargin: '0px 0px -80px 0px',
+  });
+  const { ref: featuresRef, visible: featuresVisible } = useRevealOnView<HTMLDivElement>({
+    threshold: 0.1,
+    rootMargin: '0px 0px -80px 0px',
+  });
+  const { ref: batteryRef, visible: batteryVisible } = useRevealOnView<HTMLDivElement>({
+    threshold: 0.12,
+    rootMargin: '0px 0px -80px 0px',
+  });
+
+  function handleAnchorClick(event: MouseEvent<HTMLAnchorElement>, targetId: string) {
+    const target = document.getElementById(targetId);
+    if (!target) return;
+    event.preventDefault();
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    target.scrollIntoView({
+      behavior: prefersReduced ? 'auto' : 'smooth',
+      block: 'start',
+    });
+    if (window.location.hash !== `#${targetId}`) {
+      window.history.pushState(null, '', `#${targetId}`);
+    }
+  }
+
   return (
     <main className="pivot27 pivot27-approved">
-      <section className="p27-hero" aria-labelledby="p27-hero-title">
+      <section
+        ref={heroRef}
+        className={`p27-hero${heroVisible ? ' is-visible' : ''}`}
+        aria-labelledby="p27-hero-title"
+      >
         <img className="p27-hero__image" src="/assets/images/pivot27/1P.png" alt="아이보리 PIVOT 27이 놓인 어두운 실내 공간" width={1920} height={1080} />
         <div className="p27-hero__content">
           <p className="p27-hero__product">PIVOT 27</p>
@@ -42,14 +118,30 @@ export function Pivot27Page() {
             공간에 맞는 몰입의 순간을 완성합니다.
           </p>
           <div className="p27-hero__actions">
-            <a className="p27-hero__button" href="#pivot27-room">제품 특징 보기</a>
-            <a className="p27-hero__button" href="#pivot27-specifications">주요 사양 확인</a>
+            <a
+              className="p27-hero__button"
+              href="#pivot27-room"
+              onClick={(event) => handleAnchorClick(event, 'pivot27-room')}
+            >
+              제품 특징 보기
+            </a>
+            <a
+              className="p27-hero__button"
+              href="#pivot27-specifications"
+              onClick={(event) => handleAnchorClick(event, 'pivot27-specifications')}
+            >
+              주요 사양 확인
+            </a>
           </div>
         </div>
       </section>
 
-      <section className="p27-room" id="pivot27-room" aria-labelledby="p27-room-title">
-        <div className="p27-room__inner">
+      <section
+        className={`p27-room${roomVisible ? ' is-visible' : ''}`}
+        id="pivot27-room"
+        aria-labelledby="p27-room-title"
+      >
+        <div ref={roomRef} className="p27-room__inner">
           <img className="p27-room__image" src="/assets/images/pivot27/2P.png" alt="생활 공간에서 PIVOT 27을 옮기는 모습" width={900} height={675} />
           <div className="p27-room__content">
             <h2 id="p27-room-title" className="p27-room__title">공간을 바꾸는 순간,<br />시청 경험도 달라집니다.</h2>
@@ -69,8 +161,12 @@ export function Pivot27Page() {
         </div>
       </section>
 
-      <section className="p27-rotation" id="pivot27-overview" aria-labelledby="p27-rotation-title">
-        <div className="p27-rotation__inner">
+      <section
+        className={`p27-rotation${rotationVisible ? ' is-visible' : ''}`}
+        id="pivot27-overview"
+        aria-labelledby="p27-rotation-title"
+      >
+        <div ref={rotationRef} className="p27-rotation__inner">
           <div className="p27-rotation__content">
             <h2 id="p27-rotation-title" className="p27-rotation__title">화면의 방향을 바꾸면,<br />경험의 폭이 넓어집니다.</h2>
             <p className="p27-rotation__description">
@@ -93,8 +189,11 @@ export function Pivot27Page() {
         </div>
       </section>
 
-      <section className="p27-features" aria-labelledby="p27-features-title">
-        <div className="p27-features__inner">
+      <section
+        className={`p27-features${featuresVisible ? ' is-visible' : ''}`}
+        aria-labelledby="p27-features-title"
+      >
+        <div ref={featuresRef} className="p27-features__inner">
           <h2 id="p27-features-title" className="p27-features__title">큰 화면으로 더 선명하게,<br />터치로 더 직관적으로.</h2>
           <p className="p27-features__intro">고화질 콘텐츠부터 익숙한 스마트 기능까지, PIVOT 27 하나로 편리하게.</p>
           <div className="p27-features__grid">
@@ -126,8 +225,11 @@ export function Pivot27Page() {
         </div>
       </section>
 
-      <section className="p27-battery" aria-labelledby="p27-battery-title">
-        <div className="p27-battery__inner">
+      <section
+        className={`p27-battery${batteryVisible ? ' is-visible' : ''}`}
+        aria-labelledby="p27-battery-title"
+      >
+        <div ref={batteryRef} className="p27-battery__inner">
           <div className="p27-battery__content">
             <h2 id="p27-battery-title" className="p27-battery__title">전원선의 제약을 줄이고,<br />즐거움은 더 오래.</h2>
             <p className="p27-battery__description">

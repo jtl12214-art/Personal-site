@@ -666,3 +666,105 @@
     width: 100%;
   }
 }
+
+/* Scroll-reveal motions */
+.support-network h1,
+.support-network h1 + p,
+.support-flagship {
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    opacity 0.95s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.95s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.support-network h1 + p {
+  transition-delay: 0.08s;
+}
+
+.support-network img {
+  opacity: 0;
+  transition: opacity 1s cubic-bezier(0.22, 1, 0.36, 1) 0.16s;
+}
+
+.support-flagship {
+  transition-delay: 0.24s;
+}
+
+.support-network.is-visible h1,
+.support-network.is-visible h1 + p,
+.support-network.is-visible .support-flagship {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.support-network.is-visible img {
+  opacity: 1;
+}
+
+@keyframes supportRowIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.support-directory tbody tr:not(.support-hours) {
+  opacity: 0;
+  transform: translateY(-10px);
+}
+
+.support-directory.is-visible tbody tr:not(.support-hours) {
+  animation: supportRowIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) var(--row-delay, 0ms) both;
+}
+
+.support-cards article {
+  opacity: 0;
+  transition: opacity 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.support-accessories.is-visible .support-cards article {
+  opacity: 1;
+}
+
+.support-contact-info {
+  opacity: 0;
+  transform: translateY(28px);
+  transition:
+    opacity 0.95s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.95s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.support-form {
+  opacity: 0;
+  transition: opacity 0.95s cubic-bezier(0.22, 1, 0.36, 1) 0.16s;
+}
+
+.support-contact.is-visible .support-contact-info {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.support-contact.is-visible .support-form {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .support-network h1,
+  .support-network h1 + p,
+  .support-network img,
+  .support-flagship,
+  .support-directory tbody tr:not(.support-hours),
+  .support-cards article,
+  .support-contact-info,
+  .support-form {
+    opacity: 1;
+    transform: none;
+    transition: none;
+    animation: none;
+  }
+}

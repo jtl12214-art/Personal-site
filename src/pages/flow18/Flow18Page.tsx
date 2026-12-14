@@ -1,4 +1,42 @@
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import './flow18.css';
+
+function useRevealOnView<T extends HTMLElement>(options?: IntersectionObserverInit) {
+  const ref = useRef<T | null>(null);
+  const [visible, setVisible] = useState(() => {
+    if (typeof window === 'undefined') return true;
+    return (
+      typeof IntersectionObserver === 'undefined' ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    );
+  });
+  const threshold = options?.threshold ?? 0.05;
+  const rootMargin = options?.rootMargin ?? '0px';
+
+  useEffect(() => {
+    if (visible) return;
+    const node = ref.current;
+    if (!node) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            setVisible(true);
+            observer.unobserve(entry.target);
+            break;
+          }
+        }
+      },
+      { threshold, rootMargin },
+    );
+
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [visible, threshold, rootMargin]);
+
+  return { ref, visible };
+}
 
 const STRUCTURE_ITEMS = [
   {
@@ -80,9 +118,47 @@ const SPECIFICATIONS = [
 ] as const;
 
 export function Flow18Page() {
+  const { ref: heroRef, visible: heroVisible } = useRevealOnView<HTMLElement>({
+    threshold: 0.05,
+  });
+  const { ref: overviewRef, visible: overviewVisible } = useRevealOnView<HTMLDivElement>({
+    threshold: 0.12,
+    rootMargin: '0px 0px -80px 0px',
+  });
+  const { ref: structureRef, visible: structureVisible } = useRevealOnView<HTMLDivElement>({
+    threshold: 0.12,
+    rootMargin: '0px 0px -80px 0px',
+  });
+  const { ref: featuresRef, visible: featuresVisible } = useRevealOnView<HTMLDivElement>({
+    threshold: 0.1,
+    rootMargin: '0px 0px -80px 0px',
+  });
+  const { ref: kitRef, visible: kitVisible } = useRevealOnView<HTMLDivElement>({
+    threshold: 0.12,
+    rootMargin: '0px 0px -80px 0px',
+  });
+
+  function handleAnchorClick(event: MouseEvent<HTMLAnchorElement>, targetId: string) {
+    const target = document.getElementById(targetId);
+    if (!target) return;
+    event.preventDefault();
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    target.scrollIntoView({
+      behavior: prefersReduced ? 'auto' : 'smooth',
+      block: 'start',
+    });
+    if (window.location.hash !== `#${targetId}`) {
+      window.history.pushState(null, '', `#${targetId}`);
+    }
+  }
+
   return (
     <main className="flow18">
-      <section className="flow18-hero" aria-labelledby="flow18-hero-title">
+      <section
+        ref={heroRef}
+        className={`flow18-hero${heroVisible ? ' is-visible' : ''}`}
+        aria-labelledby="flow18-hero-title"
+      >
         <img
           className="flow18-hero__background"
           src="/assets/images/flow18/1P.png"
@@ -102,17 +178,29 @@ export function Flow18Page() {
         </p>
 
         <div className="flow18-hero__actions" aria-label="FLOW 18 안내">
-          <a className="flow18-hero__button" href="#flow18-overview">
+          <a
+            className="flow18-hero__button"
+            href="#flow18-overview"
+            onClick={(event) => handleAnchorClick(event, 'flow18-overview')}
+          >
             제품 특징 보기
           </a>
-          <a className="flow18-hero__button" href="#flow18-specifications">
+          <a
+            className="flow18-hero__button"
+            href="#flow18-specifications"
+            onClick={(event) => handleAnchorClick(event, 'flow18-specifications')}
+          >
             주요 사양 확인
           </a>
         </div>
       </section>
 
-      <section className="flow18-overview" id="flow18-overview" aria-labelledby="flow18-overview-title">
-        <div className="flow18-overview__layout">
+      <section
+        className={`flow18-overview${overviewVisible ? ' is-visible' : ''}`}
+        id="flow18-overview"
+        aria-labelledby="flow18-overview-title"
+      >
+        <div ref={overviewRef} className="flow18-overview__layout">
           <img
             className="flow18-overview__image"
             src="/assets/images/flow18/2P.png"
@@ -147,8 +235,11 @@ export function Flow18Page() {
         </div>
       </section>
 
-      <section className="flow18-structure" aria-labelledby="flow18-structure-title">
-        <div className="flow18-structure__inner">
+      <section
+        className={`flow18-structure${structureVisible ? ' is-visible' : ''}`}
+        aria-labelledby="flow18-structure-title"
+      >
+        <div ref={structureRef} className="flow18-structure__inner">
           <div className="flow18-structure__content">
             <h2 id="flow18-structure-title" className="flow18-structure__title">
               들고, 세우고,
@@ -189,8 +280,11 @@ export function Flow18Page() {
         </div>
       </section>
 
-      <section className="flow18-features" aria-labelledby="flow18-features-title">
-        <div className="flow18-features__inner">
+      <section
+        className={`flow18-features${featuresVisible ? ' is-visible' : ''}`}
+        aria-labelledby="flow18-features-title"
+      >
+        <div ref={featuresRef} className="flow18-features__inner">
           <h2 id="flow18-features-title" className="flow18-features__title">
             선을 덜고,
             <br />
@@ -228,8 +322,11 @@ export function Flow18Page() {
         </div>
       </section>
 
-      <section className="flow18-kit" aria-labelledby="flow18-kit-title">
-        <div className="flow18-kit__inner">
+      <section
+        className={`flow18-kit${kitVisible ? ' is-visible' : ''}`}
+        aria-labelledby="flow18-kit-title"
+      >
+        <div ref={kitRef} className="flow18-kit__inner">
           <img
             className="flow18-kit__image"
             src="/assets/images/flow18/5P.png"

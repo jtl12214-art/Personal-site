@@ -1,13 +1,52 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import { ROUTES } from '@/constants/routes';
 import { accessories, centers, filterCenters, regions, type Region } from './supportData';
 import { InquiryForm } from './InquiryForm';
 import './support.css';
 
+function useRevealOnView<T extends HTMLElement>(options?: IntersectionObserverInit) {
+  const ref = useRef<T | null>(null);
+  const [visible, setVisible] = useState(() => {
+    if (typeof window === 'undefined') return true;
+    return (
+      typeof IntersectionObserver === 'undefined' ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    );
+  });
+  const threshold = options?.threshold ?? 0.05;
+  const rootMargin = options?.rootMargin ?? '0px';
+
+  useEffect(() => {
+    if (visible) return;
+    const node = ref.current;
+    if (!node) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            setVisible(true);
+            observer.unobserve(entry.target);
+            break;
+          }
+        }
+      },
+      { threshold, rootMargin },
+    );
+
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [visible, threshold, rootMargin]);
+
+  return { ref, visible };
+}
+
 function ServiceNetwork() {
+  const { ref, visible } = useRevealOnView<HTMLElement>();
+
   return (
-    <section className="support-network">
+    <section ref={ref} className={`support-network${visible ? ' is-visible' : ''}`}>
       <div className="support-inner">
         <h1>가까운 곳에서, 안심하고.</h1>
         <p>사용하는 순간부터 그 이후까지. RV는 오래도록 안심할 수 있는 제품 경험을 생각합니다.</p>
@@ -26,12 +65,16 @@ function ServiceNetwork() {
 }
 
 function CenterDirectory() {
+  const { ref: tbodyRef, visible } = useRevealOnView<HTMLTableSectionElement>({
+    threshold: 0.02,
+    rootMargin: '0px 0px -48px 0px',
+  });
   const [region, setRegion] = useState<Region>('전체');
   const [expanded, setExpanded] = useState<string | null>(null);
   const results = filterCenters(region);
 
   return (
-    <section className="support-inner support-directory">
+    <section className={`support-inner support-directory${visible ? ' is-visible' : ''}`}>
       <h2>전국 어디서나, 가까운 RV 서비스.</h2>
       <p className="support-lead">
         전국 {centers.length}개 서비스 거점의 위치와 운영 정보를 확인하세요.
@@ -49,13 +92,14 @@ function CenterDirectory() {
         <thead>
           <tr><th scope="col">지역 / 서비스센터명</th><th scope="col">상세 주소</th><th scope="col">연락처</th><th scope="col">영업시간</th></tr>
         </thead>
-        <tbody>
-          {results.map((center) => {
+        <tbody ref={tbodyRef}>
+          {results.map((center, index) => {
             const open = expanded === center.city;
             const id = 'center-' + center.city;
+            const rowStyle = { '--row-delay': `${Math.min(index, 10) * 65}ms` } as CSSProperties;
             return (
-              <Fragment key={center.city}>
-                <tr>
+              <Fragment key={`${region}-${center.city}`}>
+                <tr style={rowStyle}>
                   <th scope="row">
                     <button type="button" aria-expanded={open} aria-controls={id}
                       onClick={() => setExpanded(open ? null : center.city)}>
@@ -87,12 +131,17 @@ function CenterDirectory() {
 }
 
 function Accessories() {
+  const { ref: cardsRef, visible } = useRevealOnView<HTMLDivElement>({
+    threshold: 0.05,
+    rootMargin: '0px 0px -50px 0px',
+  });
+
   return (
-    <section className="support-accessories">
+    <section className={`support-accessories${visible ? ' is-visible' : ''}`}>
       <div className="support-inner">
         <h2>사용의 가능성을 더하다.</h2>
         <p className="support-lead">공간에 맞춰, 생활에 맞춰. RV의 사용 경험을 확장하는 액세서리를 만나보세요.</p>
-        <div className="support-cards">
+        <div ref={cardsRef} className="support-cards">
           {accessories.map((item, index) => (
             <article key={item.file}>
               <div className="support-card-image">
@@ -119,12 +168,17 @@ function Accessories() {
 }
 
 export function SupportPage() {
+  const { ref: contactRef, visible: contactVisible } = useRevealOnView<HTMLElement>({
+    threshold: 0.05,
+    rootMargin: '0px 0px -100px 0px',
+  });
+
   return (
     <main className="support">
       <ServiceNetwork />
       <CenterDirectory />
       <Accessories />
-      <section className="support-inner support-contact">
+      <section ref={contactRef} className={`support-inner support-contact${contactVisible ? ' is-visible' : ''}`}>
         <div className="support-contact-info">
           <h2>궁금한 점은,<br />편리하게 문의하세요.</h2>
           <p>제품 사용부터 점검과 A/S까지.<br />필요한 내용을 남겨주시면 확인 후 기재하신 연락처를 통해<br />안내해 드리겠습니다.</p>

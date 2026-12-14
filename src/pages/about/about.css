@@ -506,3 +506,138 @@
 }
 
 /* About Us and product pages: keep the shared navigation inside the viewport. */
+
+/* Scroll-reveal motions (MEDIUM) */
+.about-hero__bg {
+  transform: scale(1);
+  transition: transform 4.5s cubic-bezier(0.25, 0.1, 0.25, 1);
+  will-change: transform;
+}
+
+.about-hero.is-visible .about-hero__bg {
+  transform: scale(1.05);
+}
+
+.about-hero__title,
+.about-hero__desc,
+.about-philosophy__title,
+.about-philosophy__desc,
+.about-values__title,
+.about-values__desc,
+.about-card,
+.about-future__text {
+  opacity: 0;
+  transform: translateY(32px);
+  transition:
+    opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.about-hero__title {
+  transition-delay: 0.05s;
+}
+
+.about-hero__desc {
+  transform: translateY(28px);
+  transition-delay: 0.23s;
+}
+
+.about-hero.is-visible .about-hero__title,
+.about-hero.is-visible .about-hero__desc {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* SECTION 02: 텍스트 순차 Fade Up + 이미지 Fade In */
+.about-philosophy__desc {
+  transform: translateY(28px);
+  transition-delay: 0.18s;
+}
+
+.about-philosophy__image {
+  opacity: 0;
+  transition: opacity 1s cubic-bezier(0.22, 1, 0.36, 1) 0.32s;
+}
+
+.about-philosophy.is-visible .about-philosophy__title,
+.about-philosophy.is-visible .about-philosophy__desc {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.about-philosophy.is-visible .about-philosophy__image {
+  opacity: 1;
+}
+
+/* SECTION 03: 제목 Fade Up + 3개 카드 Stagger 등장 */
+.about-values__title,
+.about-values__desc,
+.about-card {
+  transition-duration: 0.85s;
+}
+
+.about-values__desc {
+  transform: translateY(24px);
+  transition-delay: 0.14s;
+}
+
+.about-card:nth-child(1) {
+  transition-delay: 0.26s;
+}
+
+.about-card:nth-child(2) {
+  transition-delay: 0.44s;
+}
+
+.about-card:nth-child(3) {
+  transition-delay: 0.62s;
+}
+
+.about-values.is-visible .about-values__title,
+.about-values.is-visible .about-values__desc,
+.about-values.is-visible .about-card {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* SECTION 04: 텍스트 Fade Up + 2개 이미지 순차 Fade In */
+.about-future__image {
+  opacity: 0;
+  transition: opacity 0.95s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.about-future__image:nth-of-type(1) {
+  transition-delay: 0.22s;
+}
+
+.about-future__image:nth-of-type(2) {
+  transition-delay: 0.44s;
+}
+
+.about-future.is-visible .about-future__text {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.about-future.is-visible .about-future__image {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .about-hero__bg,
+  .about-hero__title,
+  .about-hero__desc,
+  .about-philosophy__title,
+  .about-philosophy__desc,
+  .about-philosophy__image,
+  .about-values__title,
+  .about-values__desc,
+  .about-card,
+  .about-future__text,
+  .about-future__image {
+    opacity: 1;
+    transform: none;
+    transition: none;
+    will-change: auto;
+  }
+}

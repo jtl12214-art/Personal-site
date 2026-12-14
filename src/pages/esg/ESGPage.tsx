@@ -1,4 +1,42 @@
+import { useEffect, useRef, useState } from 'react';
 import './esg.css';
+
+function useRevealOnView<T extends HTMLElement>(options?: IntersectionObserverInit) {
+  const ref = useRef<T | null>(null);
+  const [visible, setVisible] = useState(() => {
+    if (typeof window === 'undefined') return true;
+    return (
+      typeof IntersectionObserver === 'undefined' ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    );
+  });
+  const threshold = options?.threshold ?? 0.05;
+  const rootMargin = options?.rootMargin ?? '0px';
+
+  useEffect(() => {
+    if (visible) return;
+    const node = ref.current;
+    if (!node) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            setVisible(true);
+            observer.unobserve(entry.target);
+            break;
+          }
+        }
+      },
+      { threshold, rootMargin },
+    );
+
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [visible, threshold, rootMargin]);
+
+  return { ref, visible };
+}
 
 const ENVIRONMENT_ACTIONS = [
   {
@@ -81,9 +119,29 @@ const PERFORMANCE_ROWS = [
 ] as const;
 
 export function ESGPage() {
+  const { ref: heroRef, visible: heroVisible } = useRevealOnView<HTMLElement>({
+    threshold: 0.05,
+  });
+  const { ref: envRef, visible: envVisible } = useRevealOnView<HTMLDivElement>({
+    threshold: 0.1,
+    rootMargin: '0px 0px -80px 0px',
+  });
+  const { ref: socialRef, visible: socialVisible } = useRevealOnView<HTMLDivElement>({
+    threshold: 0.1,
+    rootMargin: '0px 0px -80px 0px',
+  });
+  const { ref: governanceRef, visible: governanceVisible } = useRevealOnView<HTMLDivElement>({
+    threshold: 0.12,
+    rootMargin: '0px 0px -80px 0px',
+  });
+
   return (
     <main className="esg-page">
-      <section className="esg-hero" aria-labelledby="esg-hero-title">
+      <section
+        ref={heroRef}
+        className={`esg-hero${heroVisible ? ' is-visible' : ''}`}
+        aria-labelledby="esg-hero-title"
+      >
         <img
           className="esg-hero__image"
           src="/assets/images/esg/1P.png"
@@ -105,8 +163,12 @@ export function ESGPage() {
         </div>
       </section>
 
-      <section className="esg-content-section esg-environment" id="environment" aria-labelledby="esg-environment-title">
-        <div className="esg-container">
+      <section
+        className={`esg-content-section esg-environment${envVisible ? ' is-visible' : ''}`}
+        id="environment"
+        aria-labelledby="esg-environment-title"
+      >
+        <div ref={envRef} className="esg-container">
           <div className="esg-section-heading">
             <div>
               <p className="esg-eyebrow">ENVIRONMENT</p>
@@ -140,8 +202,12 @@ export function ESGPage() {
         </div>
       </section>
 
-      <section className="esg-content-section esg-social" id="social" aria-labelledby="esg-social-title">
-        <div className="esg-container">
+      <section
+        className={`esg-content-section esg-social${socialVisible ? ' is-visible' : ''}`}
+        id="social"
+        aria-labelledby="esg-social-title"
+      >
+        <div ref={socialRef} className="esg-container">
           <div className="esg-section-heading">
             <div>
               <p className="esg-eyebrow">SOCIAL</p>
@@ -177,8 +243,12 @@ export function ESGPage() {
         </div>
       </section>
 
-      <section className="esg-governance" id="governance" aria-labelledby="esg-governance-title">
-        <div className="esg-container esg-governance__inner">
+      <section
+        className={`esg-governance${governanceVisible ? ' is-visible' : ''}`}
+        id="governance"
+        aria-labelledby="esg-governance-title"
+      >
+        <div ref={governanceRef} className="esg-container esg-governance__inner">
           <div className="esg-section-heading esg-governance__heading">
             <div>
               <p className="esg-eyebrow">GOVERNANCE</p>
