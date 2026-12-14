@@ -19,20 +19,20 @@
 .flow18-hero__description,
 .flow18-hero__actions {
   position: absolute;
-  left: calc(180 / 1920 * 100%);
+  left: max(48px, calc((100% - 1560px) / 2));
   margin: 0;
 }
 
 .flow18-hero__product {
   top: calc(291 / 1080 * 100%);
-  font-size: 32px;
+  font-size: clamp(22px, calc(12px + 1.0417vw), 32px);
   font-weight: 700;
-  line-height: 1.2;
+  line-height: 1.25;
 }
 
 .flow18-hero__title {
   top: calc(347 / 1080 * 100%);
-  font-size: 72px;
+  font-size: clamp(48px, calc(12px + 3.125vw), 72px);
   font-weight: 700;
   line-height: 1.2;
   letter-spacing: 0;
@@ -40,24 +40,24 @@
 
 .flow18-hero__description {
   top: calc(552 / 1080 * 100%);
-  font-size: 20px;
+  font-size: clamp(15px, calc(10px + 0.4167vw), 18px);
   font-weight: 400;
-  line-height: 1.5;
+  line-height: 1.55;
   white-space: nowrap;
 }
 
 .flow18-hero__actions {
   top: calc(629 / 1080 * 100%);
   display: flex;
-  gap: 42px;
+  gap: clamp(20px, 2.1875vw, 42px);
 }
 
 .flow18-hero__button {
   display: inline-flex;
-  flex: 0 0 200px;
+  flex: 0 0 clamp(160px, 10.42vw, 200px);
   align-items: center;
   justify-content: center;
-  width: 200px;
+  width: clamp(160px, 10.42vw, 200px);
   height: 40px;
   border: 1px solid #e9f1fb;
   border-radius: 20px;
@@ -211,6 +211,13 @@
   display: grid;
   gap: 24px;
   margin-top: 25px;
+}
+
+@media (width > 1100px) {
+  .flow18-structure__items {
+    gap: 32px;
+    margin-top: 33px;
+  }
 }
 
 .flow18-structure__item {
@@ -511,26 +518,28 @@
   display: block;
 }
 
+@media (width > 1100px) {
+  .flow18-specifications__table th {
+    font-family: var(--rv-font-sans);
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 1.5;
+    letter-spacing: 0;
+  }
+
+  .flow18-specifications__table td {
+    color: #666666;
+    font-family: var(--rv-font-sans);
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.6;
+    letter-spacing: 0;
+  }
+}
+
 @media (max-width: 1919px) {
-  .flow18-hero__product {
-    font-size: max(16px, 1.667vw);
-  }
-
-  .flow18-hero__title {
-    font-size: max(30px, 3.75vw);
-  }
-
-  .flow18-hero__description {
-    font-size: max(14px, 1.041667vw);
-  }
-
   .flow18-hero__actions {
-    gap: 2.1875vw;
-  }
-
-  .flow18-hero__button {
-    flex-basis: clamp(140px, 12vw, 200px);
-    width: auto;
+    gap: clamp(20px, 2.1875vw, 42px);
   }
 }
 

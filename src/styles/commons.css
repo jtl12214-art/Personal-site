@@ -41,6 +41,31 @@
   --rv-container-max-width: 1560px;
   --rv-header-height: 88px;
   --rv-z-header: 100;
+
+  /* === Phase 1 Standardized 4-Breakpoint System (Desktop >= 1200px) === */
+  --rv-gutter: clamp(48px, 4vw, 48px);
+  --rv-section-py: clamp(80px, 7.5vw, 120px);
+  --rv-content-gap: clamp(24px, 2.5vw, 48px);
+  --rv-card-pad: clamp(24px, 2vw, 40px);
+  --rv-card-gap: clamp(20px, 1.8vw, 32px);
+
+  --rv-ls-tight: -0.01em;
+  --rv-ls-normal: 0;
+  --rv-ls-wide: 0.05em;
+
+  /* Role-based typography scale (Desktop: 1200px~1920px+) */
+  --rv-text-hero-product: clamp(22px, calc(12px + 1.0417vw), 32px);
+  --rv-text-hero-title: clamp(48px, calc(12px + 3.125vw), 72px);
+  --rv-text-hero-desc: clamp(15px, calc(10px + 0.4167vw), 18px);
+  --rv-text-section-title: clamp(36px, calc(18px + 1.5625vw), 48px);
+  --rv-text-section-subtitle: clamp(16px, calc(12px + 0.3125vw), 18px);
+  --rv-text-card-title: clamp(20px, calc(16px + 0.4167vw), 24px);
+  --rv-text-card-spec: 16px;
+  --rv-text-body: 16px;
+  --rv-text-body-sm: 13px;
+  --rv-text-caption: 12px;
+  --rv-text-spec-th: 16px;
+  --rv-text-spec-td: 14px;
 }
 
 @media (min-width: 761px) and (max-width: 1100px) {
@@ -60,6 +85,76 @@
     --rv-type-subheading: clamp(1.125rem, 4.7vw, 1.25rem);
     --rv-type-body: clamp(1rem, 4.1vw, 1.0625rem);
     --rv-type-caption: 0.8125rem;
+  }
+}
+
+/* === Standardized 4-Breakpoint Overrides === */
+@media (min-width: 768px) and (max-width: 1199px) {
+  :root {
+    --rv-gutter: clamp(40px, 4.5vw, 48px);
+    --rv-section-py: clamp(64px, 7vw, 88px);
+    --rv-content-gap: clamp(20px, 2.5vw, 32px);
+    --rv-card-pad: clamp(20px, 2.5vw, 28px);
+    --rv-card-gap: clamp(16px, 2vw, 24px);
+
+    --rv-text-hero-product: clamp(18px, 2vw, 24px);
+    --rv-text-hero-title: clamp(36px, 4.2vw, 48px);
+    --rv-text-hero-desc: clamp(14px, 1.5vw, 16px);
+    --rv-text-section-title: clamp(28px, 3.2vw, 36px);
+    --rv-text-section-subtitle: clamp(15px, 1.6vw, 16px);
+    --rv-text-card-title: clamp(18px, 2vw, 20px);
+    --rv-text-card-spec: 15px;
+    --rv-text-body: 15px;
+    --rv-text-body-sm: 13px;
+    --rv-text-caption: 12px;
+    --rv-text-spec-th: 15px;
+    --rv-text-spec-td: 13px;
+  }
+}
+
+@media (min-width: 375px) and (max-width: 767px) {
+  :root {
+    --rv-gutter: 20px;
+    --rv-section-py: 56px;
+    --rv-content-gap: 20px;
+    --rv-card-pad: 20px;
+    --rv-card-gap: 16px;
+
+    --rv-text-hero-product: 16px;
+    --rv-text-hero-title: clamp(30px, 8vw, 36px);
+    --rv-text-hero-desc: 14px;
+    --rv-text-section-title: clamp(24px, 6.4vw, 28px);
+    --rv-text-section-subtitle: 14px;
+    --rv-text-card-title: 18px;
+    --rv-text-card-spec: 14px;
+    --rv-text-body: 14px;
+    --rv-text-body-sm: 12px;
+    --rv-text-caption: 12px;
+    --rv-text-spec-th: 14px;
+    --rv-text-spec-td: 13px;
+  }
+}
+
+@media (max-width: 374px) {
+  :root {
+    --rv-gutter: clamp(16px, 4.5vw, 20px);
+    --rv-section-py: 48px;
+    --rv-content-gap: 16px;
+    --rv-card-pad: 16px;
+    --rv-card-gap: 12px;
+
+    --rv-text-hero-product: 15px;
+    --rv-text-hero-title: clamp(26px, 7.8vw, 30px);
+    --rv-text-hero-desc: 13px;
+    --rv-text-section-title: clamp(22px, 6.2vw, 24px);
+    --rv-text-section-subtitle: 13px;
+    --rv-text-card-title: 17px;
+    --rv-text-card-spec: 13px;
+    --rv-text-body: 13px;
+    --rv-text-body-sm: 12px;
+    --rv-text-caption: 11px;
+    --rv-text-spec-th: 13px;
+    --rv-text-spec-td: 12px;
   }
 }
 
