@@ -1789,7 +1789,7 @@
 
 .p27-specifications__table {
   width: 100%;
-  height: 830px;
+  height: 828px;
   border-collapse: collapse;
   table-layout: fixed;
   background: #f8fafc;
@@ -1797,29 +1797,34 @@
 }
 
 .p27-specifications__table tr {
-  height: 75px;
   border-bottom: 1px solid #cdd9e6;
 }
 
 .p27-specifications__table th,
 .p27-specifications__table td {
-  padding: 15px 12px;
-  font-size: var(--p27-type-caption);
-  line-height: var(--p27-leading-caption);
+  padding: 14px 12px;
   text-align: left;
   vertical-align: middle;
   overflow-wrap: anywhere;
 }
 
 .p27-specifications__table th {
-  width: 25.5%;
+  width: 25%;
   color: #203651;
-  font-weight: var(--rv-fw-medium);
+  font-family: var(--rv-font-sans);
+  font-size: var(--rv-text-spec-th);
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: 0;
 }
 
 .p27-specifications__table td {
-  color: #586b82;
+  color: #666666;
+  font-family: var(--rv-font-sans);
+  font-size: var(--rv-text-spec-td);
   font-weight: 400;
+  line-height: 1.6;
+  letter-spacing: 0;
 }
 
 @media (max-width: 1500px) {

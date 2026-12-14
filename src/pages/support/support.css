@@ -512,12 +512,22 @@
   text-align: right;
 }
 
-/* Desktop (1200px ~ 1656px): prevent fixed 475px + 1030px overflow */
+/* Desktop (1200px ~ 1656px): prevent fixed grid/table overflow */
 @media (1200px <= width <= 1656px) {
-  .support-network .support-inner > div:has(> aside) {
+  .support-contact {
     grid-template-columns: minmax(320px, 475fr) minmax(0, 1030fr);
     gap: var(--rv-content-gap);
   }
+
+  .support-cards article {
+    grid-template-columns: minmax(180px, 324px) minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  .support-directory col:nth-child(1) { width: 24%; }
+  .support-directory col:nth-child(2) { width: 42%; }
+  .support-directory col:nth-child(3) { width: 18%; }
+  .support-directory col:nth-child(4) { width: 16%; }
 }
 
 /* Tablet (768px <= width < 1200px) */
@@ -526,6 +536,33 @@
     font-size: var(--rv-text-section-title);
     line-height: 1.35;
     word-break: keep-all;
+  }
+
+  .support-flagship {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    padding: 28px var(--rv-card-pad);
+  }
+
+  .support-directory col:nth-child(1) { width: 24%; }
+  .support-directory col:nth-child(2) { width: 42%; }
+  .support-directory col:nth-child(3) { width: 18%; }
+  .support-directory col:nth-child(4) { width: 16%; }
+
+  .support-cards {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--rv-card-gap);
+  }
+
+  .support-cards article {
+    grid-template-columns: minmax(180px, 324px) minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  .support-contact {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--rv-content-gap);
+    padding-block: var(--rv-section-py);
   }
 
   .support-network,
@@ -549,6 +586,46 @@
     font-size: var(--rv-text-section-title);
     line-height: 1.35;
     word-break: keep-all;
+  }
+
+  .support-flagship {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    padding: 24px var(--rv-card-pad);
+  }
+
+  .support-filters {
+    flex-wrap: wrap;
+    margin: 36px 0 20px;
+  }
+
+  .support-directory col:nth-child(1) { width: 24%; }
+  .support-directory col:nth-child(2) { width: 38%; }
+  .support-directory col:nth-child(3) { width: 22%; }
+  .support-directory col:nth-child(4) { width: 16%; }
+
+  .support-directory th,
+  .support-directory td {
+    padding: 12px 6px;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+
+  .support-cards {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--rv-card-gap);
+  }
+
+  .support-cards article {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    padding: var(--rv-card-pad);
+  }
+
+  .support-contact {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--rv-content-gap);
+    padding-block: var(--rv-section-py);
   }
 
   .support-network,
