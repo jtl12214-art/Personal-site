@@ -213,7 +213,7 @@
   margin-top: 25px;
 }
 
-@media (width > 1100px) {
+@media (width >= 1200px) {
   .flow18-structure__items {
     gap: 32px;
     margin-top: 33px;
@@ -518,23 +518,21 @@
   display: block;
 }
 
-@media (width > 1100px) {
-  .flow18-specifications__table th {
-    font-family: var(--rv-font-sans);
-    font-size: 16px;
-    font-weight: 500;
-    line-height: 1.5;
-    letter-spacing: 0;
-  }
+.flow18-specifications__table th {
+  font-family: var(--rv-font-sans);
+  font-size: var(--rv-text-spec-th);
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: 0;
+}
 
-  .flow18-specifications__table td {
-    color: #666666;
-    font-family: var(--rv-font-sans);
-    font-size: 14px;
-    font-weight: 400;
-    line-height: 1.6;
-    letter-spacing: 0;
-  }
+.flow18-specifications__table td {
+  color: #666666;
+  font-family: var(--rv-font-sans);
+  font-size: var(--rv-text-spec-td);
+  font-weight: 400;
+  line-height: 1.6;
+  letter-spacing: 0;
 }
 
 @media (max-width: 1919px) {
@@ -649,7 +647,7 @@
   }
 }
 
-@media (760px < width < 1200px) {
+@media (768px <= width < 1200px) {
   .rv-app:has(> .flow18) .rv-header__link {
     text-shadow: 0 1px 4px #0c2447;
   }
@@ -722,7 +720,7 @@
   }
 }
 
-@media (max-width: 1100px) {
+@media (width < 1200px) {
   .flow18 p,
   .flow18-specifications__table {
     word-break: keep-all;
@@ -784,7 +782,7 @@
   }
 }
 
-@media (max-width: 760px) {
+@media (width < 768px) {
   .flow18-hero {
     aspect-ratio: auto;
     background: #0c2447;
@@ -885,7 +883,6 @@
   .flow18-specifications__table th,
   .flow18-specifications__table td {
     padding: 12px 6px;
-    font-size: 12px;
   }
 
   .flow18-specifications__table th {
@@ -894,7 +891,7 @@
   }
 }
 
-@media (max-width: 480px) {
+@media (width < 375px) {
   .flow18-kit__lists {
     grid-template-columns: minmax(0, 1fr);
     gap: 32px;

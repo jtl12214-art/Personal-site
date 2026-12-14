@@ -1,5 +1,5 @@
 import { useLayoutEffect, useState } from 'react';
-import { Link, NavLink, useMatch } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
 import { GNB_ITEMS, type HeaderTheme } from '@/constants/navigation';
 import { ROUTES } from '@/constants/routes';
 import './Header.css';
@@ -9,20 +9,15 @@ interface HeaderProps {
 }
 
 export function Header({ theme }: HeaderProps) {
-  const aboutMatch = useMatch(ROUTES.ABOUT);
-  const flowMatch = useMatch(ROUTES.FLOW18);
-  const pivotMatch = useMatch(ROUTES.PIVOT27);
-  const responsiveHeader = Boolean(aboutMatch || flowMatch || pivotMatch);
   const [compact, setCompact] = useState(false);
 
   useLayoutEffect(() => {
-    if (!responsiveHeader) return;
-    const compactHeader = window.matchMedia('(max-width: 760px)');
+    const compactHeader = window.matchMedia('(width < 768px)');
     const sync = () => setCompact(compactHeader.matches);
     sync();
     compactHeader.addEventListener('change', sync);
     return () => compactHeader.removeEventListener('change', sync);
-  }, [responsiveHeader]);
+  }, []);
 
   const navigation = (
     <>
@@ -72,16 +67,27 @@ export function Header({ theme }: HeaderProps) {
         <Link to={ROUTES.ROOT} className="rv-header__logo" aria-label="RV 홈으로 이동">
           <img src="/assets/images/common/logo.svg" alt="RV" width={85} height={35} />
         </Link>
-        {responsiveHeader && compact ? (
+        {compact ? (
           <>
-            <button type="button" className="about-menu-toggle" popoverTarget="about-menu" aria-label="주요 메뉴 열기 및 닫기">
+            <button
+              type="button"
+              className="rv-header__toggle"
+              popoverTarget="rv-header-menu"
+              aria-label="주요 메뉴 열기 및 닫기"
+            >
               <svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                 <path d="M2 5h20M2 12h20M2 19h20" />
               </svg>
             </button>
-            <div id="about-menu" popover="auto" onClick={(event) => {
-              if (event.target instanceof Element && event.target.closest('a')) event.currentTarget.hidePopover();
-            }}>
+            <div
+              id="rv-header-menu"
+              popover="auto"
+              onClick={(event) => {
+                if (event.target instanceof Element && event.target.closest('a')) {
+                  event.currentTarget.hidePopover();
+                }
+              }}
+            >
               {navigation}
             </div>
           </>

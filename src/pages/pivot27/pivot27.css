@@ -669,7 +669,7 @@
   font-weight: 700;
 }
 
-@media (max-width: 1100px) {
+@media (width < 1200px) {
   .pivot27-hero__title {
     font-size: 60px;
   }
@@ -757,7 +757,7 @@
   }
 }
 
-@media (max-width: 760px) {
+@media (width < 768px) {
   .pivot27-hero {
     display: flex;
     min-height: 0;
@@ -1069,7 +1069,7 @@
   color: #ffffff;
 }
 
-@media (max-width: 1100px) {
+@media (width < 1200px) {
   .p27-hero,
   .p27-room,
   .p27-rotation,
@@ -1086,7 +1086,7 @@
   }
 }
 
-@media (max-width: 760px) {
+@media (width < 768px) {
   .p27-hero,
   .p27-room,
   .p27-rotation,
@@ -1998,7 +1998,7 @@
   }
 }
 
-@media (760px < width <= 1100px) {
+@media (768px <= width < 1200px) {
   .p27-specifications__intro {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 30%;
@@ -2028,7 +2028,7 @@
   }
 }
 
-@media (max-width: 1100px) {
+@media (width < 1200px) {
   .p27-room,
   .p27-rotation,
   .p27-battery,
@@ -2254,7 +2254,7 @@
   }
 }
 
-@media (760px < width <= 1100px) {
+@media (768px <= width < 1200px) {
   .p27-features__grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: clamp(12px, 1.8vw, 20px);
@@ -2297,7 +2297,7 @@
   }
 }
 
-@media (max-width: 760px) {
+@media (width < 768px) {
   /* Keep the 48px touch target while fitting the circle beside the display. */
   .rv-app:has(> .pivot27) .about-menu-toggle {
     position: relative;
@@ -2598,7 +2598,7 @@
 
   .p27-specifications__table th,
   .p27-specifications__table td {
-    padding: 12px 8px;
+    padding: 12px 6px;
   }
 
   .p27-specifications__table th {
@@ -2606,7 +2606,7 @@
   }
 }
 
-@media (max-width: 540px) {
+@media (width < 375px) {
   .p27-hero__content {
     padding-inline: 20px;
   }

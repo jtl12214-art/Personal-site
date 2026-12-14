@@ -8,7 +8,7 @@
   background: var(--rv-color-blue-100);
   color: var(--rv-color-ink-900);
   /* Approved common rule: Sub Black 1px top border on every page */
-  border-top: 1px solid rgba(102, 102, 102, 0.25); /* Sub Black #666666 @ 25% */
+  border-top: 1px solid var(--rv-color-sub-black);
 }
 
 .rv-footer__top {
@@ -74,4 +74,31 @@
   font-size: var(--rv-fs-12);
   font-weight: var(--rv-fw-regular);
   line-height: 20px;
+}
+
+/* Desktop (< 1656px) & Tablet (768px ~ 1199px): apply fluid gutter while keeping horizontal layout */
+@media (max-width: 1656px) {
+  .rv-footer__inner {
+    padding-inline: var(--rv-gutter);
+  }
+}
+
+/* Mobile & Small Mobile (< 768px): left-aligned vertical stack */
+@media (width < 768px) {
+  .rv-footer__top {
+    padding-bottom: 28px;
+  }
+
+  .rv-footer__bottom {
+    flex-direction: column-reverse;
+    align-items: flex-start;
+    gap: 20px;
+    padding-top: 20px;
+  }
+
+  .rv-footer__menu {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 12px 20px;
+  }
 }
