@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import './flow18.css';
 
-function useRevealOnView<T extends HTMLElement>(options?: IntersectionObserverInit) {
+function useRevealOnView<T extends HTMLElement>(options?: { threshold?: number; rootMargin?: string }) {
   const ref = useRef<T | null>(null);
   const [visible, setVisible] = useState(() => {
     if (typeof window === 'undefined') return true;
@@ -21,7 +21,7 @@ function useRevealOnView<T extends HTMLElement>(options?: IntersectionObserverIn
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          if (entry.isIntersecting) {
+          if (entry.isIntersecting && entry.intersectionRatio >= threshold) {
             setVisible(true);
             observer.unobserve(entry.target);
             break;

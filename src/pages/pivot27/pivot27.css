@@ -1103,7 +1103,7 @@
 
 @media (width < 768px) {
   /* Keep the 48px touch target while fitting the circle beside the display. */
-  .rv-app:has(> .pivot27) .about-menu-toggle {
+  .rv-app:has(> .pivot27) .rv-header__toggle {
     position: relative;
     top: -10px;
     left: clamp(0px, 47px - 7vw, 22px);
@@ -1111,7 +1111,7 @@
     background-clip: padding-box;
   }
 
-  .rv-app:has(> .pivot27) .about-menu-toggle svg {
+  .rv-app:has(> .pivot27) .rv-header__toggle svg {
     width: 20px;
     height: 20px;
   }

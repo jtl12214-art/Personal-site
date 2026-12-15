@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import './esg.css';
 
-function useRevealOnView<T extends HTMLElement>(options?: IntersectionObserverInit) {
+function useRevealOnView<T extends HTMLElement>(options?: { threshold?: number; rootMargin?: string }) {
   const ref = useRef<T | null>(null);
   const [visible, setVisible] = useState(() => {
     if (typeof window === 'undefined') return true;
@@ -21,7 +21,7 @@ function useRevealOnView<T extends HTMLElement>(options?: IntersectionObserverIn
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          if (entry.isIntersecting) {
+          if (entry.isIntersecting && entry.intersectionRatio >= threshold) {
             setVisible(true);
             observer.unobserve(entry.target);
             break;
@@ -156,7 +156,7 @@ export function ESGPage() {
             지속되는 신뢰로
           </h1>
           <p className="esg-hero__description">
-            사용 환경을 고려한 설계와 편리한 사용 경험,
+            사용 환경을 고려한 설계와 편리한 사용 경험,{' '}
             <br />
             체계적인 사후관리로 고객과의 신뢰를 이어갑니다.
           </p>
@@ -179,7 +179,7 @@ export function ESGPage() {
               </h2>
             </div>
             <p className="esg-section-heading__description">
-              자원과 제품의 수명을 함께 생각하는 RV의 설계 방향.
+              자원과 제품의 수명을 함께 생각하는 RV의 설계 방향.{' '}
               <br />
               필요한 부분은 관리하고, 제품은 더 오래 사용할 수 있도록 설계와 운영의 기준을 고민합니다.
             </p>
@@ -218,7 +218,7 @@ export function ESGPage() {
               </h2>
             </div>
             <p className="esg-section-heading__description">
-              누구나 더 편리하게 이용하고, 도움이 필요한 순간에는 더 가까이에서.
+              누구나 더 편리하게 이용하고, 도움이 필요한 순간에는 더 가까이에서.{' '}
               <br />
               RV는 제품 사용 이후의 경험까지 생각합니다.
             </p>
@@ -257,7 +257,7 @@ export function ESGPage() {
               </h2>
             </div>
             <p className="esg-section-heading__description">
-              확인된 정책은 명확하게 안내하고,
+              확인된 정책은 명확하게 안내하고,{' '}
               <br />
               제품을 사용하는 순간부터 사용 이후까지 믿을 수 있는 기준을 쌓아갑니다.
             </p>

@@ -5,7 +5,7 @@ import './newsroom.css';
 const YEARS = ['2026', '2025', '2024', '2023', '2022'];
 const IMAGE_ROOT = '/assets/images/newsroom/';
 
-function useRevealOnView<T extends HTMLElement>(options?: IntersectionObserverInit) {
+function useRevealOnView<T extends HTMLElement>(options?: { threshold?: number; rootMargin?: string }) {
   const ref = useRef<T | null>(null);
   const [visible, setVisible] = useState(() => {
     if (typeof window === 'undefined') return true;
@@ -25,7 +25,7 @@ function useRevealOnView<T extends HTMLElement>(options?: IntersectionObserverIn
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          if (entry.isIntersecting) {
+          if (entry.isIntersecting && entry.intersectionRatio >= threshold) {
             setVisible(true);
             observer.unobserve(entry.target);
             break;
@@ -96,6 +96,9 @@ function ArticleDetail({
 export function NewsroomPage() {
   const [year] = useState(YEARS[0]);
   const [yearNoticeOpen, setYearNoticeOpen] = useState(false);
+  const yearTrigger = useRef<HTMLButtonElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const confirmButton = useRef<HTMLButtonElement>(null);
   const [selected, setSelected] = useState(articles[0]);
   const [detailKey, setDetailKey] = useState(0);
   const [isReturning, setIsReturning] = useState(false);
@@ -116,11 +119,23 @@ export function NewsroomPage() {
 
   useEffect(() => {
     if (!yearNoticeOpen) return;
+    const trigger = yearTrigger.current;
+    confirmButton.current?.focus();
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') setYearNoticeOpen(false);
+      if (event.key !== 'Tab') return;
+      const first = closeButton.current;
+      const last = confirmButton.current;
+      if (document.activeElement !== (event.shiftKey ? last : first)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first)?.focus();
+      }
     }
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      trigger?.focus();
+    };
   }, [yearNoticeOpen]);
 
   useEffect(() => {
@@ -168,8 +183,9 @@ export function NewsroomPage() {
     returnTimerRef.current = window.setTimeout(completeReturn, 700);
   }
 
-  function handleYearClick(value: string) {
+  function handleYearClick(value: string, trigger: HTMLButtonElement) {
     if (value === '2026') return;
+    yearTrigger.current = trigger;
     setYearNoticeOpen(true);
   }
 
@@ -206,7 +222,7 @@ export function NewsroomPage() {
             </nav>
             <div className="news-list__years" role="group" aria-label="연도별 필터">
               {YEARS.map((value) => (
-                <button key={value} type="button" aria-pressed={value === year} onClick={() => handleYearClick(value)}>
+                <button key={value} type="button" aria-pressed={value === year} onClick={(event) => handleYearClick(value, event.currentTarget)}>
                   {value}
                 </button>
               ))}
@@ -255,6 +271,7 @@ export function NewsroomPage() {
               <h2 id="newsroom-notice-title">RV PORTFOLIO 안내</h2>
               <button
                 type="button"
+                ref={closeButton}
                 className="newsroom-modal__close"
                 aria-label="닫기"
                 onClick={() => setYearNoticeOpen(false)}
@@ -270,6 +287,7 @@ export function NewsroomPage() {
             <div className="newsroom-modal__actions">
               <button
                 type="button"
+                ref={confirmButton}
                 className="newsroom-modal__confirm"
                 onClick={() => setYearNoticeOpen(false)}
               >

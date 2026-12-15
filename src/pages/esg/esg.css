@@ -3,6 +3,15 @@ html:has(.esg-page) {
   scroll-padding-top: 104px;
 }
 
+.rv-app:has(> .esg-page) > .rv-header--overlay::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 -48px;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.55) 50%, transparent);
+}
+
 .esg-page {
   --esg-ink: #222222;
   --esg-muted: #666666;
@@ -874,6 +883,7 @@ html:has(.esg-page) {
   }
 
   .esg-hero__image,
+  .esg-hero.is-visible .esg-hero__image,
   .esg-environment .esg-section-heading,
   .esg-environment .esg-action,
   .esg-social .esg-section-heading,

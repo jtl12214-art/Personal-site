@@ -673,6 +673,10 @@
     padding: 4vw 0 0 6vw;
   }
 
+  .flow18-hero__background {
+    object-position: 85% center;
+  }
+
   .flow18-hero__product,
   .flow18-hero__title,
   .flow18-hero__description,

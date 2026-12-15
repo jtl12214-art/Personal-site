@@ -907,6 +907,7 @@
   .support-network img,
   .support-flagship,
   .support-directory tbody tr:not(.support-hours),
+  .support-directory.is-visible tbody tr:not(.support-hours),
   .support-cards article,
   .support-contact-info,
   .support-form {
