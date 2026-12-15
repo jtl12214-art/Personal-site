@@ -21,9 +21,9 @@
 
 .news-list h1 {
   margin: 0 0 20px;
-  font-size: 32px;
+  font-size: var(--rv-text-h3);
   font-weight: 700;
-  line-height: 60px;
+  line-height: 1.5;
 }
 
 .news-list__header p:last-child {
@@ -124,9 +124,9 @@
 
 .news-detail h2 {
   color: #222222;
-  font-size: 48px;
+  font-size: var(--rv-text-section-title);
   font-weight: 700;
-  line-height: 72px;
+  line-height: 1.5;
 }
 
 .news-detail time {
@@ -164,9 +164,9 @@
 .news-detail h3 {
   margin-top: 48px;
   color: #102a4c;
-  font-size: 32px;
+  font-size: var(--rv-text-h3);
   font-weight: 600;
-  line-height: 44px;
+  line-height: 1.4;
 }
 
 .news-detail__body {

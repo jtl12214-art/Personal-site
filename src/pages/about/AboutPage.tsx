@@ -47,12 +47,12 @@ const VALUE_CARDS = [
     desc: ['생활 공간 안에서 자연스럽게 어우러지는', '디자인을 지향합니다.'],
   },
   {
-    image: '/assets/images/about/3P-2.png',
+    image: '/assets/images/about/3P-2-latest.png',
     title: '사용자를 먼저 생각한 구조',
     desc: ['들고, 세우고, 이동하고, 바라보는', '사용 흐름을 먼저 고려합니다.'],
   },
   {
-    image: '/assets/images/about/3P-3.png',
+    image: '/assets/images/about/3P-3-latest.png',
     title: '오래 사용할 수 있는 책임',
     desc: ['사용 이후의 관리와 지원까지 포함한', '경험을 설계합니다.'],
   },

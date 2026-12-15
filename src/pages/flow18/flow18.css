@@ -25,14 +25,14 @@
 
 .flow18-hero__product {
   top: calc(291 / 1080 * 100%);
-  font-size: clamp(22px, calc(12px + 1.0417vw), 32px);
+  font-size: var(--rv-text-hero-product);
   font-weight: 700;
   line-height: 1.25;
 }
 
 .flow18-hero__title {
   top: calc(347 / 1080 * 100%);
-  font-size: clamp(48px, calc(12px + 3.125vw), 72px);
+  font-size: var(--rv-text-hero-title);
   font-weight: 700;
   line-height: 1.2;
   letter-spacing: 0;
@@ -40,7 +40,7 @@
 
 .flow18-hero__description {
   top: calc(552 / 1080 * 100%);
-  font-size: clamp(15px, calc(10px + 0.4167vw), 18px);
+  font-size: var(--rv-text-hero-desc);
   font-weight: 400;
   line-height: 1.55;
   white-space: nowrap;
@@ -120,7 +120,7 @@
 .flow18-kit__title,
 .flow18-specifications__title {
   margin: 0;
-  font-size: 48px;
+  font-size: var(--rv-text-section-title);
   font-weight: 700;
   line-height: 1.5;
   letter-spacing: 0;
@@ -142,7 +142,7 @@
 .flow18-features__description,
 .flow18-kit__description,
 .flow18-specifications__description {
-  font-size: var(--rv-fs-16);
+  font-size: var(--rv-text-section-subtitle);
   font-weight: var(--rv-fw-regular);
   line-height: 1.7;
   letter-spacing: 0;
@@ -172,7 +172,7 @@
 .flow18-structure__item p {
   margin: 6px 0 0;
   color: #666666;
-  font-size: 12px;
+  font-size: var(--rv-text-body-sm);
   font-weight: 400;
   line-height: 1.5;
 }
@@ -331,7 +331,7 @@
 
 .flow18-feature-card__keyword span {
   margin-left: 4px;
-  font-size: 30px;
+  font-size: 32px;
   vertical-align: baseline;
 }
 
@@ -581,7 +581,7 @@
   .flow18-features__title,
   .flow18-kit__title,
   .flow18-specifications__title {
-    font-size: clamp(32px, 2.85vw, 46px);
+    font-size: var(--rv-text-section-title);
     word-break: keep-all;
   }
 
@@ -608,15 +608,15 @@
   }
 
   .flow18-feature-card__keyword {
-    font-size: 4.5vw;
+    font-size: 48px;
   }
 
   .flow18-feature-card__title {
-    font-size: clamp(20px, 2vw, 32px);
+    font-size: var(--rv-text-card-title);
   }
 
   .flow18-feature-card__description {
-    font-size: clamp(14px, 1.1vw, 16px);
+    font-size: var(--rv-text-body);
     text-wrap: balance;
   }
 
@@ -757,7 +757,7 @@
   }
 
   .flow18-feature-card__keyword {
-    font-size: clamp(44px, 5vw, 52px);
+    font-size: 48px;
   }
 
   .flow18-specifications__intro {
@@ -843,7 +843,7 @@
   .flow18-features__title,
   .flow18-kit__title,
   .flow18-specifications__title {
-    font-size: clamp(24px, 7vw, 32px);
+    font-size: var(--rv-text-section-title);
     line-height: 1.35;
   }
 

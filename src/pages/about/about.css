@@ -25,7 +25,7 @@
 }
 
 .about-hero__title {
-  font-size: 72px;
+  font-size: var(--rv-text-hero-title);
   font-weight: 700;
   line-height: 1.2;
   letter-spacing: 0;
@@ -33,7 +33,7 @@
 
 .about-hero__desc {
   margin-top: 30px;
-  font-size: 24px;
+  font-size: clamp(16px, calc(12px + 0.625vw), 24px);
   font-weight: 400;
   line-height: 1.5;
   letter-spacing: 0;
@@ -66,7 +66,7 @@
 }
 
 .about-philosophy__title {
-  font-size: 48px;
+  font-size: var(--rv-text-section-title);
   font-weight: 700;
   line-height: 1.5;
   color: #222222;
@@ -74,7 +74,7 @@
 
 .about-philosophy__desc {
   margin-top: 30px;
-  font-size: 18px;
+  font-size: var(--rv-text-section-subtitle);
   font-weight: 400;
   line-height: 1.5;
   color: #0c2447;
@@ -103,14 +103,14 @@
 }
 
 .about-values__title {
-  font-size: 48px;
+  font-size: var(--rv-text-section-title);
   font-weight: 700;
   line-height: 1.5;
 }
 
 .about-values__desc {
   margin-top: 31px;
-  font-size: 18px;
+  font-size: var(--rv-text-section-subtitle);
   font-weight: 400;
   line-height: 1.5;
 }
@@ -141,7 +141,7 @@
 }
 
 .about-card__title {
-  font-size: 24px;
+  font-size: var(--rv-text-card-title);
   font-weight: 600;
   line-height: 1.4;
   color: #222222;
@@ -149,7 +149,7 @@
 
 .about-card__desc {
   margin-top: 12px;
-  font-size: 16px;
+  font-size: var(--rv-text-body);
   font-weight: 400;
   line-height: 1.5;
   color: #666666;
@@ -179,7 +179,7 @@
 }
 
 .about-future__title {
-  font-size: 48px;
+  font-size: var(--rv-text-section-title);
   font-weight: 700;
   line-height: 1.5;
   color: #222222;
@@ -187,7 +187,7 @@
 
 .about-future__desc {
   margin-top: 31px;
-  font-size: 18px;
+  font-size: var(--rv-text-section-subtitle);
   font-weight: 400;
   line-height: 1.5;
   color: #222222;

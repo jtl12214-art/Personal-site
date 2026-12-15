@@ -164,13 +164,13 @@
   }
 
   .rv-header__link {
-    font-size: clamp(14px, 1.45vw, 16px);
+    font-size: var(--rv-fs-14);
   }
 
   .rv-header__cta {
-    width: clamp(138px, 15vw, 176px);
+    width: clamp(144px, 16vw, 176px);
     height: 36px;
-    font-size: 13px;
+    font-size: var(--rv-text-button);
   }
 }
 
