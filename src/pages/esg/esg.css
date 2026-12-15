@@ -110,7 +110,7 @@ html:has(.esg-page) {
 .esg-section-heading__description {
   margin: 0 0 7px;
   color: var(--esg-muted);
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.7;
   word-break: keep-all;
 }
@@ -264,13 +264,13 @@ html:has(.esg-page) {
 
 .esg-governance__item h3 {
   color: #ffffff;
-  font-size: 19px;
+  font-size: 20px;
 }
 
 .esg-governance__item > p:last-child {
   margin: 12px 0 0;
   color: #e9f1fb;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.65;
   word-break: keep-all;
 }
@@ -313,7 +313,7 @@ html:has(.esg-page) {
   border-left: 1px solid #7c9cc5;
   background: #f4f7fb;
   color: var(--esg-muted);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   line-height: 1.5;
 }
@@ -377,7 +377,7 @@ html:has(.esg-page) {
 
 .esg-certificate h2 {
   margin: 0;
-  font-size: 30px;
+  font-size: 32px;
   font-weight: 600;
   line-height: 1.4;
 }
@@ -401,7 +401,7 @@ html:has(.esg-page) {
   border-radius: 0;
   background: #1155b8;
   color: #ffffff;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
 }
 
@@ -442,11 +442,11 @@ html:has(.esg-page) {
   }
 
   .esg-social .esg-section-title {
-    font-size: clamp(48px, 4vw, 56px);
+    font-size: var(--rv-text-section-title);
   }
 
   .esg-action h3 {
-    font-size: clamp(24px, 2vw, 32px);
+    font-size: var(--rv-text-card-title);
   }
 
   .esg-action__description {
@@ -489,11 +489,11 @@ html:has(.esg-page) {
   }
 
   .esg-governance__item h3 {
-    font-size: 26px;
+    font-size: 24px;
   }
 
   .esg-governance__item > p:last-child {
-    font-size: 15px;
+    font-size: 14px;
     line-height: 1.5;
   }
 
@@ -513,7 +513,7 @@ html:has(.esg-page) {
   }
 
   .esg-section-title {
-    font-size: clamp(32px, 4.2vw, 44px);
+    font-size: var(--rv-text-section-title);
   }
 
   .esg-action-grid {
@@ -556,29 +556,38 @@ html:has(.esg-page) {
   }
 
   .esg-hero {
-    min-height: 700px;
-    height: 100svh;
+    display: block;
+    min-height: 0;
+    height: auto;
+    padding-bottom: 52px;
+    background: #e3e1de;
   }
 
   .esg-hero__image {
-    object-position: 58% center;
+    position: static;
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    object-position: center;
   }
 
   .esg-hero__content {
     width: calc(100% - 40px);
-    margin-top: 40px;
+    margin: 36px auto 0;
     transform: none;
   }
 
   .esg-hero__title {
-    font-size: 42px;
+    font-size: var(--rv-text-hero-title);
     line-height: 1.3;
   }
 
   .esg-hero__description {
     max-width: 540px;
     margin-inline: auto;
-    font-size: 15px;
+    font-size: var(--rv-text-hero-desc);
   }
 
   .esg-hero__description br {
@@ -591,7 +600,7 @@ html:has(.esg-page) {
   }
 
   .esg-section-title {
-    font-size: 34px;
+    font-size: var(--rv-text-section-title);
     line-height: 1.4;
   }
 
@@ -624,7 +633,7 @@ html:has(.esg-page) {
   }
 
   .esg-action h3 {
-    font-size: 21px;
+    font-size: 20px;
   }
 
   .esg-action__description {
@@ -669,7 +678,7 @@ html:has(.esg-page) {
   }
 
   .esg-performance__heading .esg-section-title {
-    font-size: 34px;
+    font-size: var(--rv-text-section-title);
   }
 
   .esg-performance__agency {
@@ -686,14 +695,15 @@ html:has(.esg-page) {
   }
 
   .esg-performance__table th:first-child {
-    width: 22%;
+    width: 25%;
   }
 
   .esg-performance__table th,
   .esg-performance__table td {
     height: 56px;
-    padding: 10px 6px;
+    padding: 10px 2px;
     font-size: 12px;
+    word-break: keep-all;
   }
 
   .esg-certificate {
@@ -707,12 +717,12 @@ html:has(.esg-page) {
   }
 
   .esg-certificate h2 {
-    font-size: 22px;
+    font-size: 20px;
   }
 
   .esg-certificate__inner > p {
     grid-column: 1;
-    font-size: 13px;
+    font-size: 14px;
   }
 
   .esg-certificate__button {
@@ -725,7 +735,7 @@ html:has(.esg-page) {
 
 @media (width < 375px) {
   .rv-app:has(.esg-page) .rv-header__link {
-    font-size: 10px;
+    font-size: 12px;
   }
 
   .esg-container {
@@ -733,16 +743,22 @@ html:has(.esg-page) {
   }
 
   .esg-hero {
-    min-height: 700px;
-    height: 100svh;
+    min-height: 0;
+    height: auto;
+    padding-bottom: 44px;
+  }
+
+  .esg-hero__content {
+    width: calc(100% - 32px);
+    margin-top: 28px;
   }
 
   .esg-hero__title {
-    font-size: 36px;
+    font-size: var(--rv-text-hero-title);
   }
 
   .esg-hero__description {
-    font-size: 14px;
+    font-size: var(--rv-text-hero-desc);
   }
 
   .esg-content-section,
@@ -751,7 +767,7 @@ html:has(.esg-page) {
   }
 
   .esg-section-title {
-    font-size: 30px;
+    font-size: var(--rv-text-section-title);
   }
 }
 

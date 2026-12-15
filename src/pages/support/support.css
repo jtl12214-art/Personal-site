@@ -37,7 +37,7 @@
 }
 
 .support-network h1 {
-  font-size: 72px;
+  font-size: var(--rv-text-hero-title);
   font-weight: 700;
 }
 
@@ -307,7 +307,7 @@
 
 .support-quick strong {
   margin-inline: 5px;
-  font-size: 26px;
+  font-size: 24px;
   font-weight: 600;
   color: #1155b8;
 }
@@ -501,7 +501,7 @@
 .support-form small {
   display: block;
   color: #a12727;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .support-field [aria-invalid="true"] {
@@ -567,12 +567,13 @@
   }
 
   .support-network,
+  .support-directory,
   .support-accessories,
   .support-inquiry {
     padding-block: var(--rv-section-py);
   }
 
-  .support-form input,
+  .support-form input:not([type="checkbox"]):not([type="file"]),
   .support-form select,
   .support-form textarea {
     width: 100%;
@@ -600,16 +601,92 @@
     margin: 36px 0 20px;
   }
 
-  .support-directory col:nth-child(1) { width: 24%; }
-  .support-directory col:nth-child(2) { width: 38%; }
-  .support-directory col:nth-child(3) { width: 22%; }
-  .support-directory col:nth-child(4) { width: 16%; }
+  .support-directory thead {
+    display: none;
+  }
+
+  .support-directory table,
+  .support-directory tbody {
+    display: block;
+    width: 100%;
+  }
+
+  .support-directory tbody {
+    border-top: 2px solid #0c2447;
+  }
+
+  .support-directory tbody tr:not(.support-hours) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 6px 12px;
+    height: auto;
+    padding: 16px 4px;
+    border-bottom: 1px solid #e1e8f0;
+  }
 
   .support-directory th,
   .support-directory td {
-    padding: 12px 6px;
+    padding: 0;
+    text-align: left;
+    word-break: keep-all;
+  }
+
+  .support-directory tbody th[scope="row"] {
+    grid-column: 1 / -1;
+  }
+
+  .support-directory tbody button {
+    padding-block: 4px;
+    font-size: 16px;
+    text-align: left;
+  }
+
+  .support-directory td:nth-child(2) {
+    grid-column: 1 / -1;
+    font-size: 14px;
+    line-height: 1.5;
+    color: #444;
+  }
+
+  .support-directory td:nth-child(3) {
+    grid-column: 1;
+    padding-top: 2px;
+    text-align: left;
+    font-size: 14px;
+    white-space: nowrap;
+    color: #0c2447;
+  }
+
+  .support-directory td:nth-child(4) {
+    grid-column: 2;
+    padding-top: 2px;
+    text-align: right;
+  }
+
+  .support-directory td strong {
+    display: block;
     font-size: 12px;
-    overflow-wrap: anywhere;
+    white-space: nowrap;
+  }
+
+  .support-directory td small {
+    margin-top: 2px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .support-directory tbody .support-hours:not([hidden]) {
+    display: block;
+    height: auto;
+    padding: 12px 14px;
+    border-bottom: 1px solid #e1e8f0;
+  }
+
+  .support-directory tbody .support-hours td {
+    display: block;
+    font-size: 12px;
+    line-height: 1.6;
   }
 
   .support-cards {
@@ -630,17 +707,56 @@
   }
 
   .support-network,
+  .support-directory,
   .support-accessories,
   .support-inquiry {
     padding-block: var(--rv-section-py);
   }
 
-  .support-form > div {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--rv-card-gap);
+  .support-quick {
+    margin-top: 32px;
   }
 
-  .support-form input,
+  .support-quick > div {
+    min-height: 0;
+    padding: 20px 16px;
+    font-size: 16px;
+    line-height: 1.75;
+  }
+
+  .support-quick > div + div {
+    min-height: 0;
+    padding: 20px 16px;
+    font-size: 14px;
+    line-height: 1.75;
+  }
+
+  .support-quick strong {
+    font-size: 20px;
+    white-space: nowrap;
+  }
+
+  .support-form {
+    min-height: 0;
+    padding: 24px 16px;
+  }
+
+  .support-form-head {
+    flex-wrap: wrap;
+    gap: 6px 12px;
+  }
+
+  .support-form-head h3 {
+    white-space: nowrap;
+  }
+
+  .support-fields {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+    margin-top: 24px;
+  }
+
+  .support-form input:not([type="checkbox"]):not([type="file"]),
   .support-form select,
   .support-form textarea {
     width: 100%;
@@ -649,15 +765,46 @@
     font-size: 16px;
   }
 
+  .support-consent {
+    min-height: 0;
+    margin-top: 28px;
+    padding: 16px;
+  }
+
   .support-consent label {
     display: flex;
     align-items: flex-start;
+    margin-left: 0;
     gap: 10px;
+    line-height: 1.45;
+    word-break: keep-all;
   }
 
   .support-consent input {
-    flex: none;
-    margin-top: 3px;
+    width: 18px;
+    height: 18px;
+    flex: 0 0 18px;
+    margin: 2px 0 0;
+  }
+
+  .support-consent p {
+    margin: 10px 0 0;
+    line-height: 1.5;
+    word-break: keep-all;
+  }
+
+  .support-policy {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+    min-height: 0;
+    padding: 16px;
+  }
+
+  .support-policy button {
+    width: 100%;
+    height: 44px;
+    white-space: nowrap;
   }
 }
 

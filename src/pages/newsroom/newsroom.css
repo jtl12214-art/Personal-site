@@ -196,7 +196,7 @@
   padding-bottom: 21px;
   border-bottom: 1px solid #dde4ec;
   color: #1155b8;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   line-height: 24px;
 }
@@ -273,7 +273,7 @@
 
   .news-list h1 {
     margin-bottom: 12px;
-    font-size: 28px;
+    font-size: var(--rv-text-section-title);
     line-height: 1.35;
   }
 
@@ -348,12 +348,12 @@
 /* Small Mobile (width < 375px) */
 @media (width < 375px) {
   .news-list h1 {
-    font-size: 26px;
+    font-size: var(--rv-text-section-title);
   }
 
   .news-list li button {
     padding: 16px 36px 16px 0;
-    font-size: 15px;
+    font-size: 14px;
   }
 
   .news-detail__return {

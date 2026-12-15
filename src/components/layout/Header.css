@@ -129,8 +129,8 @@
   outline-color: var(--rv-color-white);
 }
 
-/* Desktop (1200px ~ 1440px): prevent horizontal overflow while keeping 1920px layout */
-@media (min-width: 1200px) and (max-width: 1440px) {
+/* Desktop (1200px ~ 1439px): prevent horizontal overflow while keeping 1920px layout */
+@media (1200px <= width < 1440px) {
   .rv-header__inner {
     padding-inline: var(--rv-gutter);
   }
