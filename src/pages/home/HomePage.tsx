@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { ROUTES } from '@/constants/routes';
 import {
@@ -10,6 +10,7 @@ import {
   TRUST_STATS,
 } from './homeData';
 import './home.css';
+import { useHomeAnimations } from './useHomeAnimations';
 
 function ArrowIcon() {
   return (
@@ -40,35 +41,31 @@ function HeroArrowIcon({ direction }: { direction: 'prev' | 'next' }) {
 }
 
 export function HomePage() {
-  const [activeSlideIndex, setActiveSlideIndex] = useState(0);
-  const activeSlide = HERO_SLIDES[activeSlideIndex];
-
-  const handlePrevSlide = () => {
-    setActiveSlideIndex((prev) => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length);
-  };
-
-  const handleNextSlide = () => {
-    setActiveSlideIndex((prev) => (prev + 1) % HERO_SLIDES.length);
-  };
+  const heroRef = useRef<HTMLElement>(null);
+  const lifestyleRef = useRef<HTMLElement>(null);
+  const { activeSlideIndex, isAnimating, selectSlide } = useHomeAnimations(heroRef, lifestyleRef);
 
   return (
     <main className="home">
       {/* SECTION 01 — HERO */}
-      <section className="home-hero" aria-label="RV 메인 비주얼">
-        <img
-          className="home-hero__bg"
-          src={activeSlide.image}
-          alt=""
-          width={1920}
-          height={1080}
-        />
+      <section ref={heroRef} className="home-hero" aria-label="RV 메인 비주얼">
+        <div className="home-hero__visuals" aria-hidden="true">
+          {HERO_SLIDES.map((slide, index) => (
+            <div className="home-hero__visual" key={slide.id}>
+              <img className="home-hero__bg" src={slide.image} alt="" width={1920} height={1080} />
+              <div className="home-hero__glow" />
+              {index === 0 && <div className="home-hero__ripples"><span /><span /><span /></div>}
+            </div>
+          ))}
+        </div>
         <div className="home-hero__overlay" aria-hidden="true" />
 
         <button
           type="button"
           className="home-hero__arrow home-hero__arrow--prev"
           aria-label="이전 슬라이드"
-          onClick={handlePrevSlide}
+          aria-disabled={isAnimating}
+          onClick={() => selectSlide((activeSlideIndex - 1 + HERO_SLIDES.length) % HERO_SLIDES.length)}
         >
           <HeroArrowIcon direction="prev" />
         </button>
@@ -77,23 +74,27 @@ export function HomePage() {
           type="button"
           className="home-hero__arrow home-hero__arrow--next"
           aria-label="다음 슬라이드"
-          onClick={handleNextSlide}
+          aria-disabled={isAnimating}
+          onClick={() => selectSlide((activeSlideIndex + 1) % HERO_SLIDES.length)}
         >
           <HeroArrowIcon direction="next" />
         </button>
 
         <div className="home-hero__inner">
           <div className="home-hero__content">
-            <h1 className="home-hero__title">
-              {activeSlide.title[0]}
-              <br />
-              {activeSlide.title[1]}
-            </h1>
-            <p className="home-hero__desc">
-              {activeSlide.description[0]}
-              <br />
-              {activeSlide.description[1]}
-            </p>
+            <div className="home-hero__copies" aria-live="off">
+              {HERO_SLIDES.map((slide, index) => (
+                <div className="home-hero__copy" key={slide.id} id={`hero-panel-${index}`}
+                  role="tabpanel" aria-labelledby={`hero-tab-${index}`} aria-hidden={index !== activeSlideIndex}>
+                  <h1 className="home-hero__title">
+                    {slide.title.map((line, lineIndex) => <span className="home-hero__line" key={lineIndex}><span className="home-hero__line-motion">{line}</span></span>)}
+                  </h1>
+                  <p className="home-hero__desc">
+                    {slide.description.map((line, lineIndex) => <span className="home-hero__line" key={lineIndex}><span className="home-hero__line-motion">{line}</span></span>)}
+                  </p>
+                </div>
+              ))}
+            </div>
 
             <div className="home-hero__indicators" role="tablist" aria-label="메인 슬라이드 선택">
               {HERO_SLIDES.map((slide, index) => (
@@ -101,11 +102,16 @@ export function HomePage() {
                   key={slide.id}
                   type="button"
                   role="tab"
+                  id={`hero-tab-${index}`}
+                  aria-controls={`hero-panel-${index}`}
+                  aria-disabled={isAnimating}
                   aria-selected={index === activeSlideIndex}
                   aria-label={`슬라이드 ${index + 1}`}
                   className={`home-hero__indicator${index === activeSlideIndex ? ' is-active' : ''}`}
-                  onClick={() => setActiveSlideIndex(index)}
-                />
+                  onClick={() => selectSlide(index)}
+                >
+                  <span className="home-hero__progress" aria-hidden="true" />
+                </button>
               ))}
             </div>
           </div>
@@ -113,7 +119,7 @@ export function HomePage() {
       </section>
 
       {/* SECTION 02 — MOVE / FIT / STAY */}
-      <section className="home-lifestyle" aria-labelledby="home-lifestyle-title">
+      <section ref={lifestyleRef} className="home-lifestyle" aria-labelledby="home-lifestyle-title">
         <div className="home-container">
           <div className="home-section-head">
             <h2 id="home-lifestyle-title" className="home-section-title">

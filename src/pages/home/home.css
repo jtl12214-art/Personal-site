@@ -84,6 +84,7 @@
 }
 
 .home-hero__indicator {
+  position: relative;
   width: 35px;
   height: 3px;
   padding: 0;
@@ -93,8 +94,13 @@
   transition: background-color 0.2s ease;
 }
 
-.home-hero__indicator.is-active {
+.home-hero__progress {
+  position: absolute;
+  inset: 0;
   background: var(--rv-color-white);
+  transform: scaleX(var(--hero-progress, 0));
+  transform-origin: left center;
+  pointer-events: none;
 }
 
 .home-hero__indicator:focus-visible {
@@ -137,6 +143,83 @@
 .home-hero__arrow:focus-visible {
   outline: 2px solid var(--rv-color-white);
   outline-offset: 4px;
+}
+
+/* Scene 01 motion layers. Original image sizing and layout stay on existing nodes. */
+.home-hero__visuals,
+.home-hero__visual,
+.home-hero__glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.home-hero__visuals {
+  z-index: 0;
+  overflow: hidden;
+}
+
+.home-hero__visual:not(:first-child),
+.home-hero__copy:not(:first-child) {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.home-hero__copies {
+  display: grid;
+}
+
+.home-hero[data-scroll-locked] .home-hero__inner {
+  max-height: 100svh;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: none;
+}
+
+.home-hero__copy {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+.home-hero__line {
+  display: block;
+  overflow: hidden;
+}
+
+.home-hero__line-motion {
+  display: block;
+}
+
+.home-hero__glow {
+  opacity: 0;
+  background: radial-gradient(ellipse at 72% 53%, rgba(156, 218, 255, 0.8), transparent 48%);
+  mix-blend-mode: screen;
+}
+
+.home-hero__ripples {
+  position: absolute;
+  /* Align with the contact point in the unchanged 1920:1080 cover image. */
+  left: calc(50% + max(100vw, 1920px) * 0.22);
+  top: 53%;
+  width: 360px;
+  height: 108px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.home-hero__ripples span {
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgba(203, 239, 255, 0.8);
+  border-radius: 50%;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-hero__glow,
+  .home-hero__ripples {
+    display: none;
+  }
 }
 
 /* ===== SECTION 02 — MOVE / FIT / STAY (1920 x 992) ===== */
