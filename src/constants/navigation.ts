@@ -28,6 +28,7 @@ export const FOOTER_ITEMS: readonly NavItem[] = [
 
 /** TYPE A (overlay on HERO) pages. Every other path uses TYPE B (light). */
 export const OVERLAY_HEADER_PATHS: readonly string[] = [
+  ROUTES.ROOT,
   ROUTES.ABOUT,
   ROUTES.FLOW18,
   ROUTES.PIVOT27,

@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { articles, type NewsArticle } from './articles';
 import './newsroom.css';
 
@@ -94,12 +95,15 @@ function ArticleDetail({
 }
 
 export function NewsroomPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const articleParam = searchParams.get('article');
+  const initialArticle = articles.find((article) => article.date === articleParam) ?? articles[0];
   const [year] = useState(YEARS[0]);
   const [yearNoticeOpen, setYearNoticeOpen] = useState(false);
   const yearTrigger = useRef<HTMLButtonElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const confirmButton = useRef<HTMLButtonElement>(null);
-  const [selected, setSelected] = useState(articles[0]);
+  const [selected, setSelected] = useState(initialArticle);
   const [detailKey, setDetailKey] = useState(0);
   const [isReturning, setIsReturning] = useState(false);
   const list = useRef<HTMLElement>(null);
@@ -138,6 +142,15 @@ export function NewsroomPage() {
     };
   }, [yearNoticeOpen]);
 
+  useLayoutEffect(() => {
+    if (!articleParam) return;
+    const target = articles.find((article) => article.date === articleParam);
+    if (!target) return;
+    setSelected(target);
+    setDetailKey((prev) => prev + 1);
+    detail.current?.scrollIntoView({ behavior: 'instant' });
+  }, [articleParam]);
+
   useEffect(() => {
     return () => {
       if (returnTimerRef.current !== null) {
@@ -153,6 +166,9 @@ export function NewsroomPage() {
     }
     setIsReturning(false);
     setSelected(articles[0]);
+    if (articleParam) {
+      setSearchParams({}, { replace: true });
+    }
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     list.current?.focus({ preventScroll: true });
     window.scrollTo({
