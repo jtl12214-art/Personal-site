@@ -8,6 +8,8 @@ type Orchestrator = ReturnType<typeof createHomePinOrchestrator>;
 export type ScenePinEngageHandle = {
   kill: () => void;
   refresh: () => void;
+  /** 목표 정렬 재시도 (이전 섹션 핀 해제 직후 등) */
+  retryEngage: () => void;
 };
 
 /** align-only: 목표 scrollY에 자연 스크롤로 도달한 뒤에만 핀 (훅 스냅·구간 휠 가로채기 없음) */
@@ -24,8 +26,11 @@ export function registerScenePinEngage(options: {
   onScrollPlay?: () => void;
   scrollTriggerStart?: string;
   pinMode?: 'align-only' | 'catch-overshoot';
+  /** align-only: 목표보다 아래로 스크롤한(px) 경우 scrollTo 보정 허용 상한 */
+  alignOvershootMax?: number;
 }): ScenePinEngageHandle {
   const pinMode = options.pinMode ?? 'align-only';
+  const alignOvershootMax = options.alignOvershootMax ?? 48;
   const startLine = options.scrollTriggerStart ?? 'top 72%';
   let killed = false;
   let engaging = false;
@@ -59,10 +64,13 @@ export function registerScenePinEngage(options: {
     let aligned = Math.abs(y - target) <= SCROLL_ALIGN_TOLERANCE;
 
     if (!aligned) {
-      const overshoot = y - target;
+      const skew = y - target;
       const mayCorrect =
-        (pinMode === 'catch-overshoot' && overshoot > SCROLL_ALIGN_TOLERANCE) ||
-        (pinMode === 'align-only' && overshoot > SCROLL_ALIGN_TOLERANCE && overshoot <= 48);
+        (pinMode === 'catch-overshoot' &&
+          Math.abs(skew) > SCROLL_ALIGN_TOLERANCE) ||
+        (pinMode === 'align-only' &&
+          Math.abs(skew) > SCROLL_ALIGN_TOLERANCE &&
+          Math.abs(skew) <= alignOvershootMax);
       if (!mayCorrect) return;
       window.scrollTo(0, target);
       y = window.scrollY;
@@ -115,6 +123,10 @@ export function registerScenePinEngage(options: {
     },
     refresh: () => {
       ScrollTrigger.refresh();
+    },
+    retryEngage: () => {
+      if (options.orchestrator.isViewportFrozen()) return;
+      tryEngageWhenAligned();
     },
   };
 }

@@ -51,6 +51,7 @@ export function createHomeSectionScrollGate(orchestrator: Orchestrator) {
   const phases: Record<SectionId, SectionScrollPhase> = {
     lifestyle: 'idle',
     display: 'idle',
+    trust: 'idle',
   };
   const bindings: Partial<Record<SectionId, SectionBinding>> = {};
   let started = false;

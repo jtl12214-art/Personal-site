@@ -2,6 +2,29 @@
 export const FRAME_VIEWPORT_TOP = 64;
 export const FRAME_VIEWPORT_BOTTOM = 40;
 
+/** 라이프스타일(2페이지) 핀: H1과 뷰포트 상단 사이 간격 (px) */
+export const LIFESTYLE_PIN_H1_VIEWPORT_TOP = 36;
+
+/** 라이프스타일(2페이지) 핀: 카드 그리드 하단과 뷰포트 하단 사이 간격 (px) */
+export const LIFESTYLE_PIN_VIEWPORT_BOTTOM = 20;
+
+/** 예전 정지 구간(1080~1092) 대비 핀 목표 보정 허용 (px) */
+export const LIFESTYLE_PIN_ALIGN_OVERSHOOT_MAX = 128;
+
+/** 디스플레이(3페이지) 핀: 와이드 배너 상단 최소 여백 (px, 균형 계산 하한) */
+export const DISPLAY_PIN_MIN_VIEWPORT_TOP = 32;
+
+/** 디스플레이(3페이지) 핀: 그리드 하단 최소 여백 (px) */
+export const DISPLAY_PIN_MIN_VIEWPORT_BOTTOM = 20;
+
+/** 디스플레이 핀: 빠른 휠 overshoot scrollTo 보정 허용 (px) */
+export const DISPLAY_PIN_ALIGN_OVERSHOOT_MAX = 128;
+
+/** TRUST(4페이지) 핀: 상단·하단 최소 여백 (px) */
+export const TRUST_PIN_MIN_VIEWPORT_TOP = 48;
+export const TRUST_PIN_MIN_VIEWPORT_BOTTOM = 24;
+export const TRUST_PIN_ALIGN_OVERSHOOT_MAX = 128;
+
 /** 목표 scrollY와 실제 scrollY 허용 오차 (px) */
 export const SCROLL_ALIGN_TOLERANCE = 3;
 
@@ -97,10 +120,13 @@ function availableViewportHeight(): number {
   return window.innerHeight - FRAME_VIEWPORT_TOP - FRAME_VIEWPORT_BOTTOM;
 }
 
-/** 블록 상단이 FRAME_VIEWPORT_TOP에 오도록 하는 절대 scrollY */
-export function computeTargetScrollYForBlock(block: HTMLElement): number {
+/** 블록 상단이 viewportTop에 오도록 하는 절대 scrollY */
+export function computeTargetScrollYForBlock(
+  block: HTMLElement,
+  viewportTop: number = FRAME_VIEWPORT_TOP,
+): number {
   const rect = block.getBoundingClientRect();
-  return Math.round(window.scrollY + rect.top - FRAME_VIEWPORT_TOP);
+  return Math.round(window.scrollY + rect.top - viewportTop);
 }
 
 export function isAlignedAtTargetScrollY(targetScrollY: number): boolean {
@@ -135,15 +161,117 @@ export function displayBlockFitsInViewport(section: HTMLElement): boolean {
 
 export function getLifestyleTargetScrollY(section: HTMLElement): number | null {
   if (!supportsLifestylePinExperience(section)) return null;
-  const block = section.querySelector<HTMLElement>('.home-container');
-  if (!block) return null;
-  return computeTargetScrollYForBlock(block);
+  const title = section.querySelector<HTMLElement>('.home-section-title');
+  const grid = section.querySelector<HTMLElement>('.home-lifestyle__grid');
+  if (!title || !grid) return null;
+
+  const scrollY = window.scrollY;
+  const viewportHeight = window.innerHeight;
+  const titleRect = title.getBoundingClientRect();
+  const gridRect = grid.getBoundingClientRect();
+
+  let target = Math.round(scrollY + titleRect.top - LIFESTYLE_PIN_H1_VIEWPORT_TOP);
+
+  const gridBottomAtTarget =
+    gridRect.bottom - titleRect.top + LIFESTYLE_PIN_H1_VIEWPORT_TOP;
+  const maxGridBottom = viewportHeight - LIFESTYLE_PIN_VIEWPORT_BOTTOM;
+  if (gridBottomAtTarget > maxGridBottom) {
+    target += Math.ceil(gridBottomAtTarget - maxGridBottom);
+  }
+
+  return target;
 }
 
-/** 디스플레이 핀: 섹션 루트 기준 (padding-top 53px — 그리드만 맞추면 프레임이 위로 붙어 보임) */
+/**
+ * 디스플레이 핀: 와이드 배너 top ~ 그리드 bottom이 뷰포트에 들어올 때
+ * 상·하 여백이 균형을 이루도록 scrollY 계산. 초과 높이면 null(핀 없음).
+ */
 export function getDisplayTargetScrollY(section: HTMLElement): number | null {
   if (!supportsDisplayPinExperience(section)) return null;
-  return computeTargetScrollYForBlock(section);
+  const grid = section.querySelector<HTMLElement>('.home-display__grid');
+  const wide = section.querySelector<HTMLElement>('.home-display__wide');
+  if (!grid || !wide) return null;
+
+  const scrollY = window.scrollY;
+  const viewportHeight = window.innerHeight;
+  const wideRect = wide.getBoundingClientRect();
+  const gridRect = grid.getBoundingClientRect();
+
+  const contentSpan = gridRect.bottom - wideRect.top;
+  const available =
+    viewportHeight - DISPLAY_PIN_MIN_VIEWPORT_TOP - DISPLAY_PIN_MIN_VIEWPORT_BOTTOM;
+  if (contentSpan > available + 1) {
+    return null;
+  }
+
+  let topMargin = Math.round((viewportHeight - contentSpan) / 2);
+  const maxTop = viewportHeight - DISPLAY_PIN_MIN_VIEWPORT_BOTTOM - contentSpan;
+  topMargin = Math.max(DISPLAY_PIN_MIN_VIEWPORT_TOP, Math.min(topMargin, maxTop));
+
+  let target = Math.round(scrollY + wideRect.top - topMargin);
+
+  const gridBottomAtTarget =
+    gridRect.bottom - wideRect.top + topMargin;
+  const maxGridBottom = viewportHeight - DISPLAY_PIN_MIN_VIEWPORT_BOTTOM;
+  if (gridBottomAtTarget > maxGridBottom) {
+    target += Math.ceil(gridBottomAtTarget - maxGridBottom);
+  }
+
+  const prev = section.previousElementSibling;
+  if (prev instanceof HTMLElement) {
+    const prevBottom = prev.getBoundingClientRect().bottom;
+    if (prevBottom > 0) {
+      target = Math.max(target, Math.ceil(scrollY + prevBottom));
+    }
+  }
+
+  return target;
+}
+
+export function supportsTrustPinExperience(section: HTMLElement): boolean {
+  if (!window.matchMedia(DESKTOP_SECTION_PIN_MQ).matches) return false;
+  return !!section.querySelector<HTMLElement>('.home-trust__panel');
+}
+
+export function getTrustTargetScrollY(section: HTMLElement): number | null {
+  if (!supportsTrustPinExperience(section)) return null;
+  const head = section.querySelector<HTMLElement>('.home-trust__head');
+  const panel = section.querySelector<HTMLElement>('.home-trust__panel');
+  if (!head || !panel) return null;
+
+  const scrollY = window.scrollY;
+  const viewportHeight = window.innerHeight;
+  const headRect = head.getBoundingClientRect();
+  const panelRect = panel.getBoundingClientRect();
+
+  const contentSpan = panelRect.bottom - headRect.top;
+  const available =
+    viewportHeight - TRUST_PIN_MIN_VIEWPORT_TOP - TRUST_PIN_MIN_VIEWPORT_BOTTOM;
+  if (contentSpan > available + 1) {
+    return null;
+  }
+
+  let topMargin = Math.round((viewportHeight - contentSpan) / 2);
+  const maxTop = viewportHeight - TRUST_PIN_MIN_VIEWPORT_BOTTOM - contentSpan;
+  topMargin = Math.max(TRUST_PIN_MIN_VIEWPORT_TOP, Math.min(topMargin, maxTop));
+
+  let target = Math.round(scrollY + headRect.top - topMargin);
+
+  const panelBottomAtTarget = panelRect.bottom - headRect.top + topMargin;
+  const maxPanelBottom = viewportHeight - TRUST_PIN_MIN_VIEWPORT_BOTTOM;
+  if (panelBottomAtTarget > maxPanelBottom) {
+    target += Math.ceil(panelBottomAtTarget - maxPanelBottom);
+  }
+
+  const prev = section.previousElementSibling;
+  if (prev instanceof HTMLElement) {
+    const prevBottom = prev.getBoundingClientRect().bottom;
+    if (prevBottom > 0) {
+      target = Math.max(target, Math.ceil(scrollY + prevBottom));
+    }
+  }
+
+  return target;
 }
 
 export function getDisplayFrameMetrics(section: HTMLElement): SectionFrameMetrics {

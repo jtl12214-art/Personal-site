@@ -10,6 +10,7 @@ import {
   TRUST_STATS,
 } from './homeData';
 import './home.css';
+import { HomePageErrorBoundary } from './HomePageErrorBoundary';
 import { useHomeAnimations } from './useHomeAnimations';
 
 function ArrowIcon() {
@@ -40,11 +41,19 @@ function HeroArrowIcon({ direction }: { direction: 'prev' | 'next' }) {
   );
 }
 
-export function HomePage() {
+function HomePageContent() {
   const heroRef = useRef<HTMLElement>(null);
   const lifestyleRef = useRef<HTMLElement>(null);
   const displayRef = useRef<HTMLElement>(null);
-  const { activeSlideIndex, isAnimating, selectSlide } = useHomeAnimations(heroRef, lifestyleRef, displayRef);
+  const trustRef = useRef<HTMLElement>(null);
+  const newsroomRef = useRef<HTMLElement>(null);
+  const { activeSlideIndex, isAnimating, selectSlide } = useHomeAnimations(
+    heroRef,
+    lifestyleRef,
+    displayRef,
+    trustRef,
+    newsroomRef,
+  );
 
   return (
     <main className="home">
@@ -243,7 +252,7 @@ export function HomePage() {
       </section>
 
       {/* SECTION 04 — 기업 신뢰 지표 */}
-      <section className="home-trust" aria-labelledby="home-trust-title">
+      <section ref={trustRef} className="home-trust" aria-labelledby="home-trust-title">
         <img
           className="home-trust__bg"
           src="/assets/images/home/Main 4P_01.png"
@@ -263,6 +272,7 @@ export function HomePage() {
           </div>
 
           <div className="home-trust__panel">
+            <span className="home-trust__panel-sweep" aria-hidden="true" />
             <ul className="home-trust__stats">
               {TRUST_STATS.map((stat) => (
                 <li key={stat.label} className="home-trust__stat">
@@ -278,7 +288,7 @@ export function HomePage() {
       </section>
 
       {/* SECTION 05 — HOME NEWSROOM */}
-      <section className="home-newsroom" aria-labelledby="home-newsroom-title">
+      <section ref={newsroomRef} className="home-newsroom" aria-labelledby="home-newsroom-title">
         <div className="home-container">
           <div className="home-newsroom__head">
             <div>
@@ -302,13 +312,17 @@ export function HomePage() {
                   to={`${ROUTES.NEWSROOM}?article=${item.date}#news-article`}
                   className="home-newsroom__card-link"
                 >
-                  <img
-                    className="home-newsroom__image"
-                    src={item.image}
-                    alt=""
-                    width={504}
-                    height={330}
-                  />
+                  <div className="home-newsroom__image-wrap">
+                    <div className="home-newsroom__image-reveal">
+                      <img
+                        className="home-newsroom__image"
+                        src={item.image}
+                        alt=""
+                        width={504}
+                        height={330}
+                      />
+                    </div>
+                  </div>
                   <div className="home-newsroom__body">
                     <h3 className="home-newsroom__card-title">
                       {item.title[0]}
@@ -354,5 +368,13 @@ export function HomePage() {
         </div>
       </section>
     </main>
+  );
+}
+
+export function HomePage() {
+  return (
+    <HomePageErrorBoundary>
+      <HomePageContent />
+    </HomePageErrorBoundary>
   );
 }

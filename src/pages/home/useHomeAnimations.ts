@@ -1,31 +1,28 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import { gsap, useGSAP } from '@/hooks/useGsapScrollTrigger';
-import {
-  getDisplayTargetScrollY,
-  getLifestyleTargetScrollY,
-  supportsDisplayPinExperience,
-  supportsLifestylePinExperience,
-} from './homeSectionFrame';
+import { gsap, ScrollTrigger, useGSAP } from '@/hooks/useGsapScrollTrigger';
+import * as homeSectionFrame from './homeSectionFrame';
 import { registerScenePinEngage } from './homeSectionPinEngage';
 import { attachLifestyleWheelSteps } from './homeLifestyleWheelSteps';
-import { attachDisplayWheelPlay } from './homeDisplayWheelPlay';
+import { attachDisplayWheelPlay, attachSegmentWheelPlay } from './homeDisplayWheelPlay';
 import {
   createHomePinOrchestrator,
   whenHomeLayoutReady,
+  type HomePinSession,
 } from './sectionScrollPin';
 
-// Continuous hero progress across all slides: 0.0 ~ 3.0
-// 0.0~1.0 = slide 1, 1.0~2.0 = slide 2, 2.0~3.0 = slide 3
+// Hero gauge fill: `currentSlideIndex + dwellProgress` (0…1 per slide).
 export const WHEEL_PIXELS_PER_SLIDE = 1200;
 export const MAX_WHEEL_PIXELS_PER_EVENT = 360;
 
-/** Per-indicator fill from continuous hero progress (0 … slideCount). */
+/** Per-indicator fill from slide index + in-slide dwell (0…1). */
 export function heroGaugeProgress(progressValue: number, index: number): number {
   return Math.max(0, Math.min(1, progressValue - index));
 }
 
 export const HERO_MOTION = {
-  slideDuration: 3,
+  autoDwellS: 4.5,
+  wheelExitMinDelta: 48,
+  wheelExitAccumWindowMs: 120,
   transition: 0.5,
   lineDuration: 0.4,
   lineStagger: 0.08,
@@ -44,14 +41,28 @@ export const HERO_MOTION = {
   boundaryHoldMs: 100,
   keyboardPixels: 180,
   linePixels: 16,
+  /** Normalized wheel delta (px) treated as one mouse notch for dwell progress. */
+  wheelDwellNotchPx: 100,
+  /** ~10% current-slide progress per notch (tune in Chrome). */
+  wheelDwellProgressPerNotch: 0.1,
+  wheelDwellProgressMaxPerEvent: 0.12,
+  /** Display progress chases auto+wheel target (ms half-life). */
+  wheelDwellSmoothHalfLifeMs: 90,
+  wheelDwellChaseMultiplier: 2.4,
 } as const;
 
 type SavedStyle = [CSSStyleDeclaration, string, string, string];
+
+function logHomeSceneInitError(scene: string, error: unknown) {
+  console.error(`[RV HOME] ${scene} animation init failed`, error);
+}
 
 export function useHomeAnimations(
   scope: RefObject<HTMLElement | null>,
   lifestyleScope?: RefObject<HTMLElement | null>,
   displayScope?: RefObject<HTMLElement | null>,
+  trustScope?: RefObject<HTMLElement | null>,
+  newsroomScope?: RefObject<HTMLElement | null>,
 ) {
   const [activeSlideIndex, setActiveSlideIndex] = useState(0);
   const [isAnimating, setIsAnimating] = useState(false);
@@ -59,6 +70,7 @@ export function useHomeAnimations(
   const homePinRef = useRef(createHomePinOrchestrator());
   const homePin = homePinRef.current;
   const lifestyleSceneCompleteRef = useRef(false);
+  const displaySceneCompleteRef = useRef(false);
 
   useEffect(() => {
     homePin.forceCleanup();
@@ -83,47 +95,83 @@ export function useHomeAnimations(
     let started = false;
     let locked = false;
     let disposed = false;
-    let released = false;
-    let departed = false;
-    let lastInput = -Infinity;
+    let heroInitialCycleComplete = false;
+    let heroAutoplayPaused = false;
     let lastFrame = performance.now();
     let touchY = 0;
     let touchX = 0;
-    // Continuous hero progress across all slides: 0.0 ~ 3.0
-    // 0.0~1.0 = slide 1, 1.0~2.0 = slide 2, 2.0~3.0 = slide 3
-    const progress = { value: 0, target: 0 };
-    // Continuous progress spans [0, visuals.length]: each unit is one slide.
-    const maxProgress = visuals.length;
-    // Pending slide transition requested while busy; resolved after finish().
+    let slideDwellProgress = 0;
+    let dwellAutoProgress = 0;
+    let dwellWheelProgress = 0;
+    const gaugeFill: number[] = visuals.map(() => 0);
+    const lastSlideIndex = visuals.length - 1;
     let pendingTransition: number | undefined;
-    let pendingExitScrollPx = 0;
-    let pending: { index: number | 'exit'; readyAt: number } | undefined;
     let transition: gsap.core.Timeline | undefined;
     let ambient: gsap.core.Timeline | undefined;
     let settleTransition: (() => void) | undefined;
+    let inputLock: AbortController | null = null;
 
-    function currentIndexFrom(prog: number) {
-      return Math.min(Math.max(Math.floor(prog), 0), visuals.length - 1);
+    function resetDwellWheelState() {
+      dwellAutoProgress = 0;
+      dwellWheelProgress = 0;
+      slideDwellProgress = 0;
+    }
+
+    function resetAllGauges() {
+      gaugeFill.fill(0);
+      resetDwellWheelState();
+    }
+
+    function dwellCombinedTarget() {
+      return Math.min(1, dwellAutoProgress + dwellWheelProgress);
+    }
+
+    function canWheelAccelerateDwell() {
+      return (
+        locked &&
+        !heroInitialCycleComplete &&
+        started &&
+        !busy &&
+        !disposed &&
+        !heroAutoplayPaused &&
+        !media.matches
+      );
+    }
+
+    function wheelPixelsToDwellProgress(deltaPx: number) {
+      if (deltaPx <= 0) return 0;
+      const scaled =
+        (deltaPx / HERO_MOTION.wheelDwellNotchPx) * HERO_MOTION.wheelDwellProgressPerNotch;
+      return Math.min(HERO_MOTION.wheelDwellProgressMaxPerEvent, scaled);
+    }
+
+    function addWheelDwellProgress(deltaPx: number) {
+      if (deltaPx <= 0 || !canWheelAccelerateDwell()) return;
+      const room = Math.max(0, 1 - dwellCombinedTarget());
+      if (room <= 0) return;
+      dwellWheelProgress += Math.min(wheelPixelsToDwellProgress(deltaPx), room);
+    }
+
+    function syncGaugeFillForSelect(targetIndex: number) {
+      for (let i = 0; i < gaugeFill.length; i += 1) {
+        if (i < targetIndex) gaugeFill[i] = 1;
+        else if (i > targetIndex) gaugeFill[i] = 0;
+      }
+      gaugeFill[targetIndex] = 0;
+      resetDwellWheelState();
     }
 
     function renderProgress() {
-      const value = progress.value;
       gauges.forEach((gauge, index) => {
-        gauge.style.setProperty('--hero-progress', String(heroGaugeProgress(value, index)));
+        let fill = gaugeFill[index] ?? 0;
+        if (index === current) {
+          fill = Math.max(fill, slideDwellProgress);
+        }
+        gauge.style.setProperty('--hero-progress', String(Math.min(1, fill)));
       });
     }
 
-    function setTarget(value: number) {
-      progress.target = Math.max(0, Math.min(maxProgress, value));
-      renderProgress();
-    }
-
-    function heroProgressComplete() {
-      return progress.value >= maxProgress - 1e-3 && progress.target >= maxProgress - 1e-3;
-    }
-
-    function settleLastSlideVisual() {
-      const last = visuals.length - 1;
+    function abortHeroMotion() {
       transition?.kill();
       ambient?.kill();
       settleTransition = undefined;
@@ -132,24 +180,18 @@ export function useHomeAnimations(
       setIsAnimating(false);
       gsap.set(visuals, { autoAlpha: 0 });
       gsap.set(copies, { autoAlpha: 0 });
-      gsap.set([visuals[last], copies[last]], { autoAlpha: 1 });
-      gsap.set(copies[last].querySelectorAll('.home-hero__line-motion'), { y: 0, opacity: 1 });
-      current = last;
-      setActiveSlideIndex(last);
+      gsap.set([visuals[current], copies[current]], { autoAlpha: 1 });
+      gsap.set(copies[current].querySelectorAll('.home-hero__line-motion'), { y: 0, opacity: 1 });
     }
 
-    /** Unlock page scroll and apply wheel input that was absorbed while locked. */
-    function releaseHeroScroll(_forwardPx: number) {
-      if (!locked) return;
-      pendingExitScrollPx = 0;
-      pending = undefined;
-      progress.value = progress.target = maxProgress;
+    /** First 01→02→03 finished: permanent pin release; gauges stay at 100% until 03→01 play(). */
+    function completeHeroInitialCycle() {
+      if (heroInitialCycleComplete) return;
+      heroInitialCycleComplete = true;
+      for (let i = 0; i <= lastSlideIndex; i += 1) gaugeFill[i] = 1;
+      slideDwellProgress = 1;
       renderProgress();
-      if (current !== visuals.length - 1 || busy) {
-        settleLastSlideVisual();
-      }
       unlock();
-      /* SCENE 02는 자연 스크롤로 목표 지점까지 내려간 뒤 핀 — 한꺼번에 scrollBy 하지 않음 */
     }
 
     function setTemporaryStyle(style: CSSStyleDeclaration, property: string, value: string) {
@@ -157,21 +199,108 @@ export function useHomeAnimations(
       style.setProperty(property, value);
     }
     function lock() {
-      if (locked || disposed) return;
+      if (locked || disposed || heroInitialCycleComplete) return;
       locked = true;
-      released = false;
-      departed = false;
+      if (Math.abs(window.scrollY) > 1) {
+        window.scrollTo(0, 0);
+      }
       setTemporaryStyle(document.documentElement.style, 'scrollbar-gutter', 'stable');
-      setTemporaryStyle(document.documentElement.style, 'overflow-y', 'hidden');
-      setTemporaryStyle(document.body.style, 'overflow-y', 'hidden');
+      setTemporaryStyle(document.documentElement.style, 'overflow-y', 'scroll');
       hero.dataset.scrollLocked = 'true';
       lastFrame = performance.now();
+      attachHeroInputLock();
     }
+    function detachHeroInputLock() {
+      inputLock?.abort();
+      inputLock = null;
+    }
+
+    function attachHeroInputLock() {
+      detachHeroInputLock();
+      inputLock = new AbortController();
+      const signal = inputLock.signal;
+
+      const clampHeroDocumentScroll = () => {
+        if (!locked || disposed) return;
+        if (Math.abs(window.scrollY) > 1) {
+          window.scrollTo(0, 0);
+        }
+      };
+
+      window.addEventListener('scroll', clampHeroDocumentScroll, { passive: false, signal });
+      window.addEventListener(
+        'wheel',
+        (event) => {
+          if (event.ctrlKey || !event.deltaY || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+          const raw =
+            event.deltaY *
+            (event.deltaMode === 1
+              ? HERO_MOTION.linePixels
+              : event.deltaMode === 2
+                ? window.innerHeight
+                : 1);
+          const delta = Math.max(
+            -MAX_WHEEL_PIXELS_PER_EVENT,
+            Math.min(MAX_WHEEL_PIXELS_PER_EVENT, raw),
+          );
+          if (delta > 0) addWheelDwellProgress(delta);
+          if (!scrollShortViewport(delta)) {
+            applyInput(delta);
+          }
+          event.preventDefault();
+        },
+        { passive: false, capture: true, signal },
+      );
+      window.addEventListener(
+        'touchmove',
+        (event) => {
+          if (event.touches.length !== 1) return;
+          const dy = touchY - event.touches[0].clientY;
+          const dx = touchX - event.touches[0].clientX;
+          touchY = event.touches[0].clientY;
+          touchX = event.touches[0].clientX;
+          if (Math.abs(dx) > Math.abs(dy)) return;
+          const delta = Math.max(
+            -MAX_WHEEL_PIXELS_PER_EVENT,
+            Math.min(MAX_WHEEL_PIXELS_PER_EVENT, dy),
+          );
+          if (!scrollShortViewport(delta)) {
+            applyInput(delta);
+          }
+          event.preventDefault();
+        },
+        { passive: false, capture: true, signal },
+      );
+      window.addEventListener(
+        'keydown',
+        (event) => {
+          if (event.ctrlKey || event.altKey || event.metaKey || event.defaultPrevented) return;
+          const target = event.target;
+          if (target instanceof Element && target.closest('input, textarea, select, [contenteditable="true"]')) {
+            return;
+          }
+          if (event.key === ' ' && target instanceof Element && target.closest('button')) return;
+          const direction = ['ArrowDown', 'ArrowRight', 'PageDown', 'End', ' '].includes(event.key)
+            ? 1
+            : ['ArrowUp', 'ArrowLeft', 'PageUp', 'Home'].includes(event.key)
+              ? -1
+              : 0;
+          if (!direction) return;
+          const signedDirection = event.key === ' ' && event.shiftKey ? -1 : direction;
+          const delta = signedDirection * HERO_MOTION.keyboardPixels;
+          if (!scrollShortViewport(delta)) {
+            applyInput(delta);
+          }
+          event.preventDefault();
+        },
+        { signal },
+      );
+    }
+
     function unlock() {
       if (!locked) return;
       locked = false;
-      released = true;
-      pending = undefined;
+      detachHeroInputLock();
       delete hero.dataset.scrollLocked;
       for (const [style, property, value, priority] of savedStyles.splice(0).reverse()) {
         if (value) style.setProperty(property, value, priority);
@@ -181,10 +310,12 @@ export function useHomeAnimations(
 
     const play = contextSafe((index: number, initial = false) => {
       if (disposed || busy || (!initial && index === current)) return;
-      pending = undefined;
       transition?.kill();
       ambient?.kill();
       const previous = current;
+      if (!initial && index === 0 && previous === visuals.length - 1) {
+        resetAllGauges();
+      }
       busy = true;
       setIsAnimating(true);
       gsap.set(visuals, { zIndex: 0 });
@@ -199,20 +330,16 @@ export function useHomeAnimations(
         gsap.set(copies.filter((_, i) => i !== index), { autoAlpha: 0 });
         current = index;
         setActiveSlideIndex(index);
-        progress.value = Math.max(progress.value, index);
+        resetDwellWheelState();
         lastFrame = performance.now();
         settleTransition = undefined;
         busy = false;
         setIsAnimating(false);
-        // Resolve pending transition requested during busy.
         if (pendingTransition !== undefined) {
           const target = pendingTransition;
           pendingTransition = undefined;
-          progress.target = Math.max(progress.target, target);
-          renderProgress();
-          const next = currentIndexFrom(progress.target);
-          if (next !== current && next >= 0 && next < visuals.length) {
-            play(next);
+          if (target !== current) {
+            play(target);
             return;
           }
         }
@@ -267,29 +394,41 @@ export function useHomeAnimations(
 
     requestSlide.current = contextSafe((index: number) => {
       if (!started || index < 0 || index >= visuals.length) return;
-      lastInput = performance.now();
-      setTarget(index);
+      if (index === 0 && current === visuals.length - 1) {
+        resetAllGauges();
+      } else {
+        syncGaugeFillForSelect(index);
+      }
+      renderProgress();
       if (busy) {
-        pendingTransition = progress.target;
+        pendingTransition = index;
         return;
       }
-      if (pending === undefined) {
-        const next = currentIndexFrom(progress.target);
-        if (next !== current) {
-          play(next);
-        }
-      }
+      if (index !== current) play(index);
     });
     const enter = contextSafe(() => {
       if (disposed) return;
-      const top = hero.getBoundingClientRect().top;
-      if (released && top < -1) departed = true;
-      if (top < -1 || top > 1 || (released && !departed)) return;
+      const rect = hero.getBoundingClientRect();
+      heroAutoplayPaused = rect.bottom <= 0 || rect.top >= window.innerHeight;
+
+      if (heroInitialCycleComplete) return;
+
+      if (Math.abs(rect.top) > 1 || Math.abs(window.scrollY) > 1) return;
       lock();
-      if (!started) { started = true; play(0, true); }
+      if (!started) {
+        started = true;
+        play(0, true);
+      }
     });
-    // Observation only: returning naturally to the top re-arms the HERO.
     window.addEventListener('scroll', enter, { passive: true, signal: events.signal });
+    if (
+      Math.abs(hero.getBoundingClientRect().top) <= 1 &&
+      Math.abs(window.scrollY) <= 1
+    ) {
+      lock();
+      started = true;
+      play(0, true);
+    }
     enter();
 
     const tick = contextSafe(() => {
@@ -298,97 +437,62 @@ export function useHomeAnimations(
       lastFrame = now;
       if (disposed || document.hidden || !started) return;
 
-      // Auto-advance target while hero is active (including during slide transitions).
-      if (locked && progress.target < maxProgress && now - lastInput >= HERO_MOTION.inputResumeMs) {
-        setTarget(progress.target + elapsed / (HERO_MOTION.slideDuration * 1000));
-      }
-
-      // Smooth interpolation: displayed value follows target (~0.12s), continues even while busy.
-      if (progress.value !== progress.target) {
-        const endRush =
-          progress.target >= maxProgress - 1e-3 && pendingExitScrollPx > 0;
-        const maxStep = elapsed / (endRush ? 36 : 120);
-        progress.value += Math.sign(progress.target - progress.value) * Math.min(Math.abs(progress.target - progress.value), maxStep);
-        renderProgress();
-      }
-
-      if (
-        pendingExitScrollPx > 0 &&
-        progress.target >= maxProgress - 1e-3 &&
-        progress.value >= maxProgress - 0.02 &&
-        progress.value < maxProgress - 1e-3
-      ) {
-        progress.value = maxProgress;
-        renderProgress();
-      }
-
-      if (progress.value === progress.target) {
-        renderProgress();
-      }
-
       if (busy) return;
 
-      // Trigger slide transition when target crosses an integer boundary.
-      const targetIndex = currentIndexFrom(progress.target);
-      if (targetIndex !== current && pending === undefined) {
-        play(targetIndex);
+      const pinBlocksAutoplay = !heroInitialCycleComplete && !locked;
+      if (pinBlocksAutoplay || heroAutoplayPaused) {
+        renderProgress();
+        return;
       }
 
-      // Handle pending boundary (exit etc.).
-      if (pending) {
-        if (now < pending.readyAt) return;
-        const t = pending.index;
-        if (t === 'exit') {
-          if (heroProgressComplete()) unlock();
-          pending = undefined;
+      if (media.matches) {
+        renderProgress();
+        return;
+      }
+
+      const dwellStep = elapsed / (HERO_MOTION.autoDwellS * 1000);
+
+      if (heroInitialCycleComplete) {
+        slideDwellProgress += dwellStep;
+      } else {
+        dwellAutoProgress = Math.min(1, dwellAutoProgress + dwellStep);
+        const target = dwellCombinedTarget();
+        const smoothT = 1 - 0.5 ** (elapsed / HERO_MOTION.wheelDwellSmoothHalfLifeMs);
+        const gap = target - slideDwellProgress;
+        if (Math.abs(gap) > 1e-5) {
+          const chase =
+            gap > 0
+              ? Math.min(1, smoothT * HERO_MOTION.wheelDwellChaseMultiplier)
+              : smoothT;
+          slideDwellProgress += gap * chase;
+        }
+        slideDwellProgress = Math.min(1, Math.max(slideDwellProgress, dwellAutoProgress));
+      }
+
+      const dwellComplete =
+        heroInitialCycleComplete
+          ? slideDwellProgress >= 1 - 1e-4
+          : dwellCombinedTarget() >= 1 - 1e-4 && slideDwellProgress >= 0.92;
+      if (dwellComplete) {
+        gaugeFill[current] = 1;
+        if (!heroInitialCycleComplete && current >= lastSlideIndex) {
+          completeHeroInitialCycle();
+          slideDwellProgress = 0;
+          play(0);
           return;
         }
-        pending = undefined;
+        const next = (current + 1) % visuals.length;
+        slideDwellProgress = 0;
+        if (next === 0) resetAllGauges();
+        play(next);
+        return;
       }
+      renderProgress();
     });
     gsap.ticker.add(tick);
 
-    /** @returns true when page scroll should take over (forward: releaseHeroScroll; backward: unlock only). */
-    function applyInput(pixels: number): boolean {
-      lastInput = performance.now();
-
-      if (pixels < 0 && progress.target <= 0 && progress.value <= 0) {
-        return true;
-      }
-
-      // Always apply immediately, even while busy — no buffering, no drop.
-      if (pixels !== 0) {
-        setTarget(progress.target + pixels / WHEEL_PIXELS_PER_SLIDE);
-      }
-
-      if (progress.target >= maxProgress - 1e-3) {
-        progress.target = maxProgress;
-        const last = visuals.length - 1;
-        if (pixels > 0 && current === last) {
-          progress.value = maxProgress;
-          renderProgress();
-        }
-      }
-
-      if (pixels > 0 && progress.target >= maxProgress - 1e-3 && !heroProgressComplete()) {
-        pendingExitScrollPx = Math.min(2400, pendingExitScrollPx + pixels);
-      }
-
-      // User-driven forward scroll after HERO complete — not tied to transition onComplete or busy.
-      if (pixels > 0 && heroProgressComplete()) {
-        return true;
-      }
-
-      if (busy) {
-        pendingTransition = progress.target;
-        return false;
-      }
-      if (pending === undefined) {
-        const nextIdx = currentIndexFrom(progress.target);
-        if (nextIdx !== current && nextIdx >= 0 && nextIdx < visuals.length) {
-          play(nextIdx);
-        }
-      }
+    /** Locked phase: wheel dwell boost only; unlock only via completeHeroInitialCycle(). */
+    function applyInput(_pixels: number): boolean {
       return false;
     }
     function scrollShortViewport(delta: number) {
@@ -398,75 +502,15 @@ export function useHomeAnimations(
       inner.scrollTop = Math.min(remaining, Math.max(0, inner.scrollTop + delta));
       return true;
     }
-    window.addEventListener('wheel', (event) => {
-      if (!locked || event.ctrlKey || !event.deltaY || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
-      const now = performance.now();
-      const raw = event.deltaY * (event.deltaMode === 1 ? HERO_MOTION.linePixels : event.deltaMode === 2 ? window.innerHeight : 1);
-      const delta = Math.max(-MAX_WHEEL_PIXELS_PER_EVENT, Math.min(MAX_WHEEL_PIXELS_PER_EVENT, raw));
-      lastInput = now;
-      if (!scrollShortViewport(delta)) {
-        if (applyInput(delta)) {
-          if (delta > 0) releaseHeroScroll(delta);
-          else unlock();
-          return;
-        }
-      }
-      // Cancel before the browser can move the document, including inertia tails.
-      event.preventDefault();
-    }, { passive: false, signal: events.signal });
     window.addEventListener('touchstart', (event) => {
       if (event.touches.length !== 1) return;
       touchY = event.touches[0].clientY;
       touchX = event.touches[0].clientX;
     }, { passive: true, signal: events.signal });
-    window.addEventListener('touchmove', (event) => {
-      if (!locked || event.touches.length !== 1) return;
-      const dy = touchY - event.touches[0].clientY;
-      const dx = touchX - event.touches[0].clientX;
-      touchY = event.touches[0].clientY;
-      touchX = event.touches[0].clientX;
-      if (Math.abs(dx) > Math.abs(dy)) return;
-      lastInput = performance.now();
-      const delta = Math.max(-MAX_WHEEL_PIXELS_PER_EVENT, Math.min(MAX_WHEEL_PIXELS_PER_EVENT, dy));
-      if (!scrollShortViewport(delta)) {
-        if (applyInput(delta)) {
-          if (delta > 0) releaseHeroScroll(delta);
-          else unlock();
-          return;
-        }
-      }
-      event.preventDefault();
-    }, { passive: false, signal: events.signal });
-    window.addEventListener('keydown', (event) => {
-      if (!locked || event.ctrlKey || event.altKey || event.metaKey || event.defaultPrevented) return;
-      const target = event.target;
-      if (target instanceof Element && target.closest('input, textarea, select, [contenteditable="true"]')) return;
-      if (event.key === ' ' && target instanceof Element && target.closest('button')) return;
-      const direction = ['ArrowDown', 'ArrowRight', 'PageDown', 'End', ' '].includes(event.key) ? 1 :
-        ['ArrowUp', 'ArrowLeft', 'PageUp', 'Home'].includes(event.key) ? -1 : 0;
-      if (!direction) return;
-      const signedDirection = event.key === ' ' && event.shiftKey ? -1 : direction;
-      lastInput = performance.now();
-      const delta = signedDirection * HERO_MOTION.keyboardPixels;
-      if (!scrollShortViewport(delta)) {
-        if (applyInput(delta)) {
-          if (delta > 0) releaseHeroScroll(delta);
-          else unlock();
-          return;
-        }
-      }
-      event.preventDefault();
-    }, { signal: events.signal });
-    // Explicit keyboard focus outside the scene must never be trapped offscreen.
-    document.addEventListener('focusin', (event) => {
-      if (locked && event.target instanceof Element && !hero.contains(event.target) &&
-        !event.target.closest('.rv-header')) unlock();
-    }, { signal: events.signal });
     document.addEventListener('visibilitychange', () => {
       transition?.paused(document.hidden);
       ambient?.paused(document.hidden);
       lastFrame = performance.now();
-      if (!document.hidden && pending) pending.readyAt = lastFrame + HERO_MOTION.boundaryHoldMs;
     }, { signal: events.signal });
     media.addEventListener('change', contextSafe(() => {
       if (!media.matches) return;
@@ -485,10 +529,9 @@ export function useHomeAnimations(
     return () => {
       disposed = true;
       events.abort();
+      detachHeroInputLock();
       gsap.ticker.remove(tick);
-      transition?.kill();
-      ambient?.kill();
-      settleTransition = undefined;
+      abortHeroMotion();
       unlock();
       gauges.forEach((gauge) => gauge.style.removeProperty('--hero-progress'));
       requestSlide.current = () => {};
@@ -498,6 +541,8 @@ export function useHomeAnimations(
 
   // SCENE 02 — LIFESTYLE 애니메이션 (MOVE → FIT → STAY 순차 등장)
   useGSAP((_context, contextSafe) => {
+    let cleanup: (() => void) | undefined;
+    try {
     const element = lifestyleScope?.current;
     if (!element || !contextSafe) return;
     const media = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -543,14 +588,15 @@ export function useHomeAnimations(
       section: element,
       sessionId: 'lifestyle',
       orchestrator: homePin,
-      getTargetScrollY: () => getLifestyleTargetScrollY(element),
-      supportsPin: () => supportsLifestylePinExperience(element),
+      getTargetScrollY: () => homeSectionFrame.getLifestyleTargetScrollY(element),
+      supportsPin: () => homeSectionFrame.supportsLifestylePinExperience(element),
       isComplete: () => lifestyleComplete,
       canStart: () => !homePin.heroLocked(),
       onPinned: () => startLifestyleWheelSession(),
       pinMode: 'align-only',
+      alignOvershootMax: homeSectionFrame.LIFESTYLE_PIN_ALIGN_OVERSHOOT_MAX,
       onScrollPlay: () => {
-        if (lifestyleComplete || supportsLifestylePinExperience(element)) return;
+        if (lifestyleComplete || homeSectionFrame.supportsLifestylePinExperience(element)) return;
         gsap.to(cards, {
           y: 0,
           opacity: 1,
@@ -565,15 +611,21 @@ export function useHomeAnimations(
 
     void whenHomeLayoutReady(element).then(() => lifestylePinEngage?.refresh());
 
-    return () => {
+    cleanup = () => {
       lifestylePinEngage?.kill();
       lifestyleWheelSteps?.detach();
       homePin.endIfSession('lifestyle');
     };
+    } catch (error) {
+      logHomeSceneInitError('SCENE 02', error);
+    }
+    return () => cleanup?.();
   }, lifestyleScope ? { scope: lifestyleScope } : {});
 
   // SCENE 03 — RV DISPLAY (와이드 Reveal / Sweep, 하단 순차 등장, 블루 펄스)
   useGSAP((_context, contextSafe) => {
+    let cleanup: (() => void) | undefined;
+    try {
     const element = displayScope?.current;
     if (!element || !contextSafe) return;
     const media = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -605,60 +657,80 @@ export function useHomeAnimations(
       return;
     }
 
-    gsap.set(wideReveal, { clipPath: 'inset(0 100% 0 0)' });
-    gsap.set(wideImg, { scale: 1.05, transformOrigin: '50% 50%' });
+    gsap.set(wideReveal, {
+      scaleX: 0,
+      transformOrigin: '0% 50%',
+      force3D: true,
+    });
+    gsap.set(wideImg, { scale: 1.05, transformOrigin: '50% 50%', force3D: true });
     gsap.set(sweep, { xPercent: -120, opacity: 0 });
     gsap.set(copyLines, { opacity: 0, y: 20 });
     gsap.set(motionTargets, { opacity: 0, y: 24 });
     gsap.set(batteryGlow, { opacity: 0 });
 
-    const enterDelay = 0.3;
-    const rowStagger = 0.3;
-    const bottomAt = 2.85;
+    const revealDur = 1.12;
+    const scaleDur = 1.25;
+    const copyDur = 0.75;
+    const copyStagger = 0.18;
+    const copyAt = 0.48;
+    const sweepAt = 0.42;
+    const sweepDur = 1.5;
+    const bottomDur = 0.8;
+    const group2Start = 1.2;
     let displayTl: gsap.core.Timeline | undefined;
     let displayComplete = false;
     let displayWheelPlay: ReturnType<typeof attachDisplayWheelPlay> | undefined;
     let displayPinEngage: ReturnType<typeof registerScenePinEngage> | undefined;
 
+    const motionLayerTargets = [wideReveal, wideImg, sweep, ...copyLines, ...motionTargets, batteryGlow];
+
     const finishDisplay = () => {
       if (displayComplete) return;
       displayComplete = true;
+      displaySceneCompleteRef.current = true;
       displayWheelPlay?.detach();
       displayWheelPlay = undefined;
+      gsap.set(motionLayerTargets, { clearProps: 'willChange' });
       if (homePin.getSession() === 'display') {
         homePin.completeSession();
       }
+      gsap.killTweensOf(batteryGlow);
+      gsap
+        .timeline()
+        .fromTo(
+          batteryGlow,
+          { opacity: 0 },
+          { opacity: 0.38, duration: 1.0, ease: 'sine.inOut' },
+        )
+        .to(batteryGlow, { opacity: 0, duration: 1.1, ease: 'sine.inOut' });
     };
 
-    displayTl = gsap.timeline({
-      paused: true,
-      delay: enterDelay,
-      onComplete: () => finishDisplay(),
-    });
+    displayTl = gsap.timeline({ paused: true });
     displayTl
-      .to(wideReveal, { clipPath: 'inset(0 0% 0 0)', duration: 1.35, ease: 'power3.out' }, 0)
-      .to(wideImg, { scale: 1, duration: 1.35, ease: 'power3.out' }, 0)
-      .to(sweep, { opacity: 0.85, duration: 0.35, ease: 'power1.out' }, 0.55)
-      .to(sweep, { xPercent: 130, duration: 1.75, ease: 'power1.inOut' }, 0.55)
-      .to(sweep, { opacity: 0, duration: 0.45, ease: 'power1.in' }, 2.1)
+      .to(wideReveal, { scaleX: 1, duration: revealDur, ease: 'power3.out' }, 0)
+      .to(wideImg, { scale: 1, duration: scaleDur, ease: 'power3.out' }, 0)
+      .to(sweep, { opacity: 0.85, duration: 0.35, ease: 'power1.out' }, sweepAt)
+      .to(sweep, { xPercent: 130, duration: sweepDur, ease: 'power1.inOut' }, sweepAt)
+      .to(sweep, { opacity: 0, duration: 0.4, ease: 'power1.in' }, sweepAt + sweepDur)
       .to(
         copyLines,
-        { opacity: 1, y: 0, duration: 0.9, stagger: 0.18, ease: 'power3.out' },
-        0.65,
+        { opacity: 1, y: 0, duration: copyDur, stagger: copyStagger, ease: 'power3.out' },
+        copyAt,
       )
-      .to(productMotion, { opacity: 1, y: 0, duration: 0.95, ease: 'power3.out' }, bottomAt)
-      .to(storyMotion, { opacity: 1, y: 0, duration: 0.95, ease: 'power3.out' }, bottomAt + rowStagger)
+      .to(productMotion, { opacity: 1, y: 0, duration: bottomDur, ease: 'power3.out' }, group2Start)
+      .to(storyMotion, { opacity: 1, y: 0, duration: bottomDur, ease: 'power3.out' }, group2Start)
       .to(
         specMotions,
-        { opacity: 1, y: 0, duration: 0.95, stagger: rowStagger, ease: 'power3.out' },
-        bottomAt + rowStagger * 2,
+        { opacity: 1, y: 0, duration: bottomDur, ease: 'power3.out' },
+        group2Start + bottomDur,
       )
       .to(
         batteryMotion,
-        { opacity: 1, y: 0, duration: 0.95, ease: 'power3.out' },
-        bottomAt + rowStagger * (2 + specMotions.length),
+        { opacity: 1, y: 0, duration: bottomDur, ease: 'power3.out' },
+        group2Start + bottomDur,
       );
 
+    const group3Start = group2Start + bottomDur;
     specMotions.forEach((motionEl, cardIndex) => {
       const parts = motionEl.querySelectorAll<HTMLElement>(
         '.home-display__spec-name, .home-display__spec-capacity, .home-display__spec-runtime',
@@ -667,57 +739,469 @@ export function useHomeAnimations(
       displayTl!.to(
         parts,
         { opacity: 1, y: 0, duration: 0.45, stagger: 0.08, ease: 'power3.out' },
-        bottomAt + rowStagger * 2 + cardIndex * rowStagger + 0.12,
+        group3Start + 0.12 + cardIndex * 0.08,
       );
     });
 
-    const pulseAt = bottomAt + rowStagger * (2 + specMotions.length) + 0.95 + 0.45;
-    displayTl
-      .fromTo(
-        batteryGlow,
-        { opacity: 0 },
-        { opacity: 0.38, duration: 1.15, ease: 'sine.inOut' },
-        pulseAt,
-      )
-      .to(batteryGlow, { opacity: 0, duration: 1.25, ease: 'sine.inOut' });
+    const copyLineCount = Math.max(1, copyLines.length);
+    const group1End = Math.max(
+      revealDur,
+      copyAt + copyDur + copyStagger * (copyLineCount - 1),
+      sweepAt + sweepDur,
+    );
+    const group2End = group2Start + bottomDur;
+    const group3End = group3Start + bottomDur;
+    /** 필수 콘텐츠 완료 = GROUP 03 등장 종료 (펄스는 잠금 해제 후 별도 재생) */
+    const completeAtTime = group3End;
+    const segmentEndTimes = [group1End, group2End, group3End];
 
-    const startDisplayWheelSession = () => {
-      if (displayComplete || displayWheelPlay) return;
-      displayTl!.pause(0);
-      displayWheelPlay = attachDisplayWheelPlay({
-        orchestrator: homePin,
-        timeline: displayTl!,
-        onCancelled: () => {
-          displayWheelPlay = undefined;
-        },
+    const warmDisplayMotionLayers = () => {
+      gsap.set(motionLayerTargets, { willChange: 'transform, opacity' });
+      element.querySelectorAll('img').forEach((img) => {
+        if (img instanceof HTMLImageElement && img.decode) {
+          void img.decode().catch(() => undefined);
+        }
       });
     };
+
+    const startDisplayWheelSession = () => {
+      if (displayComplete || displayWheelPlay || !displayTl) return;
+      displayTl.progress(0, false);
+      displayTl.pause();
+      warmDisplayMotionLayers();
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          if (displayComplete || displayWheelPlay || !displayTl) return;
+          displayTl.time(0.001, false);
+          displayTl.time(0, false);
+          displayWheelPlay = attachDisplayWheelPlay({
+            orchestrator: homePin,
+            sessionId: 'display',
+            timeline: displayTl,
+            segmentEndTimes,
+            completeAtTime,
+            onSessionComplete: () => finishDisplay(),
+            onCancelled: () => {
+              displayWheelPlay = undefined;
+            },
+          });
+        });
+      });
+    };
+
+    const onLifestylePinEnded = () => {
+      if (displayComplete) return;
+      requestAnimationFrame(() => {
+        displayPinEngage?.retryEngage();
+      });
+    };
+    window.addEventListener('rv-home-pin-ended', onLifestylePinEnded);
 
     displayPinEngage = registerScenePinEngage({
       section: element,
       sessionId: 'display',
       orchestrator: homePin,
-      getTargetScrollY: () => getDisplayTargetScrollY(element),
-      supportsPin: () => supportsDisplayPinExperience(element),
+      getTargetScrollY: () => homeSectionFrame.getDisplayTargetScrollY(element),
+      supportsPin: () => homeSectionFrame.supportsDisplayPinExperience(element),
       isComplete: () => displayComplete,
       canStart: () => !homePin.heroLocked() && lifestyleSceneCompleteRef.current,
       onPinned: () => startDisplayWheelSession(),
       pinMode: 'align-only',
+      alignOvershootMax: homeSectionFrame.DISPLAY_PIN_ALIGN_OVERSHOOT_MAX,
       onScrollPlay: () => {
         if (displayComplete) return;
+        const pinTargetScrollY = homeSectionFrame.getDisplayTargetScrollY(element);
+        const pinPathActive =
+          homeSectionFrame.supportsDisplayPinExperience(element) &&
+          pinTargetScrollY !== null &&
+          !homePin.heroLocked() &&
+          lifestyleSceneCompleteRef.current;
+        if (pinPathActive) return;
         displayTl?.play(0);
       },
     });
 
     void whenHomeLayoutReady(element).then(() => displayPinEngage?.refresh());
 
-    return () => {
+    cleanup = () => {
+      window.removeEventListener('rv-home-pin-ended', onLifestylePinEnded);
       displayPinEngage?.kill();
       displayWheelPlay?.detach();
       displayTl?.kill();
       homePin.endIfSession('display');
     };
+    } catch (error) {
+      logHomeSceneInitError('SCENE 03', error);
+    }
+    return () => cleanup?.();
   }, displayScope ? { scope: displayScope } : {});
+
+  // SCENE 04 — TRUST (배경·Glass·실적 순차, 4그룹 휠)
+  useGSAP((_context, contextSafe) => {
+    let cleanup: (() => void) | undefined;
+    try {
+    const element = trustScope?.current;
+    if (!element || !contextSafe) return;
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const bg = element.querySelector<HTMLElement>('.home-trust__bg');
+    const title = element.querySelector<HTMLElement>('.home-trust__title');
+    const desc = element.querySelector<HTMLElement>('.home-trust__desc');
+    const panel = element.querySelector<HTMLElement>('.home-trust__panel');
+    const sweep = element.querySelector<HTMLElement>('.home-trust__panel-sweep');
+    const stats = gsap.utils.toArray<HTMLElement>('.home-trust__stat', element);
+    if (!bg || !title || !desc || !panel || !sweep || stats.length < 3) return;
+
+    if (media.matches) {
+      gsap.set([bg, title, desc, panel, sweep, ...stats], { clearProps: 'all' });
+      return;
+    }
+
+    gsap.set(bg, { opacity: 0, scale: 1.025, force3D: true });
+    gsap.set([title, desc], { opacity: 0, y: 18, force3D: true });
+    gsap.set(panel, { opacity: 0, y: 14, force3D: true });
+    gsap.set(sweep, { xPercent: -120, opacity: 0 });
+    stats.forEach((stat) => {
+      const label = stat.querySelector<HTMLElement>('.home-trust__label');
+      const divider = stat.querySelector<HTMLElement>('.home-trust__divider');
+      const value = stat.querySelector<HTMLElement>('.home-trust__value');
+      const caption = stat.querySelector<HTMLElement>('.home-trust__caption');
+      if (!label || !divider || !value || !caption) return;
+      gsap.set([label, value], { opacity: 0, y: 16 });
+      gsap.set(caption, { opacity: 0 });
+      gsap.set(divider, { opacity: 0, scaleX: 0, transformOrigin: '50% 50%' });
+      gsap.set(value, { scale: 0.98, transformOrigin: '50% 50%' });
+    });
+
+    const bgDur = 1.0;
+    const copyDur = 0.7;
+    const copyStagger = 0.13;
+    const copyAt = 0.32;
+    const panelAt = 0.62;
+    const panelDur = 0.8;
+    const groupDur = 0.8;
+    const innerStagger = 0.1;
+    const groupGap = 0.18;
+
+    const g1End = Math.max(bgDur, copyAt + copyDur + copyStagger, panelAt + panelDur);
+
+    let trustTl = gsap.timeline({ paused: true });
+    trustTl
+      .to(bg, { opacity: 1, scale: 1, duration: bgDur, ease: 'power2.out' }, 0)
+      .to(
+        [title, desc],
+        { opacity: 1, y: 0, duration: copyDur, stagger: copyStagger, ease: 'power3.out' },
+        copyAt,
+      )
+      .to(panel, { opacity: 1, y: 0, duration: panelDur, ease: 'power3.out' }, panelAt);
+
+    const addStatGroup = (statEl: HTMLElement, start: number) => {
+      const label = statEl.querySelector<HTMLElement>('.home-trust__label')!;
+      const divider = statEl.querySelector<HTMLElement>('.home-trust__divider')!;
+      const value = statEl.querySelector<HTMLElement>('.home-trust__value')!;
+      const caption = statEl.querySelector<HTMLElement>('.home-trust__caption')!;
+      trustTl
+        .to(label, { opacity: 1, y: 0, duration: 0.28, ease: 'power3.out' }, start)
+        .to(
+          divider,
+          { opacity: 1, scaleX: 1, duration: 0.35, ease: 'power2.out' },
+          start + innerStagger,
+        )
+        .to(
+          value,
+          { opacity: 1, y: 0, scale: 1, duration: 0.32, ease: 'power3.out' },
+          start + innerStagger * 2,
+        )
+        .to(
+          caption,
+          { opacity: 1, duration: 0.28, ease: 'power3.out' },
+          start + innerStagger * 3,
+        );
+      return start + groupDur;
+    };
+
+    const g2Start = g1End + 0.08;
+    const g2End = addStatGroup(stats[0], g2Start);
+    const g3Start = g2End + groupGap;
+    const g3End = addStatGroup(stats[1], g3Start);
+    const g4Start = g3End + groupGap;
+    const g4End = addStatGroup(stats[2], g4Start);
+    const completeAtTime = g4End;
+
+    trustTl
+      .to(sweep, { opacity: 0.55, duration: 0.25, ease: 'power1.out' }, completeAtTime)
+      .to(sweep, { xPercent: 130, duration: 1.2, ease: 'power1.inOut' }, completeAtTime)
+      .to(sweep, { opacity: 0, duration: 0.35, ease: 'power1.in' }, completeAtTime + 1.2);
+
+    const segmentEndTimes = [g1End, g2End, g3End, completeAtTime];
+
+    let trustComplete = false;
+    let trustWheelPlay: ReturnType<typeof attachSegmentWheelPlay> | undefined;
+    let trustPinEngage: ReturnType<typeof registerScenePinEngage> | undefined;
+    const motionLayers = [bg, title, desc, panel, sweep, ...stats];
+
+    const runTrustPanelSweep = () => {
+      gsap.killTweensOf(sweep);
+      gsap
+        .timeline()
+        .set(sweep, { xPercent: -120, opacity: 0 })
+        .to(sweep, { opacity: 0.55, duration: 0.2, ease: 'power1.out' })
+        .to(sweep, { xPercent: 130, duration: 1.2, ease: 'power1.inOut' }, '<')
+        .to(sweep, { opacity: 0, duration: 0.35, ease: 'power1.in' });
+    };
+
+    const finishTrust = () => {
+      if (trustComplete) return;
+      trustComplete = true;
+      trustWheelPlay?.detach();
+      trustWheelPlay = undefined;
+      gsap.set(motionLayers, { clearProps: 'willChange' });
+      if (homePin.getSession() === 'trust') {
+        homePin.completeSession();
+      }
+      runTrustPanelSweep();
+    };
+
+    const warmTrustMotionLayers = () => {
+      gsap.set(motionLayers, { willChange: 'transform, opacity' });
+      element.querySelectorAll('img').forEach((img) => {
+        if (img instanceof HTMLImageElement && img.decode) {
+          void img.decode().catch(() => undefined);
+        }
+      });
+    };
+
+    const startTrustWheelSession = () => {
+      if (trustComplete || trustWheelPlay || !trustTl) return;
+      trustTl.progress(0, false);
+      trustTl.pause();
+      warmTrustMotionLayers();
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          if (trustComplete || trustWheelPlay || !trustTl) return;
+          trustTl.time(0.001, false);
+          trustTl.time(0, false);
+          trustWheelPlay = attachSegmentWheelPlay({
+            orchestrator: homePin,
+            sessionId: 'trust',
+            timeline: trustTl,
+            segmentEndTimes,
+            completeAtTime,
+            autoCommitFirstSegment: true,
+            onSessionComplete: () => finishTrust(),
+            onCancelled: () => {
+              trustWheelPlay = undefined;
+            },
+          });
+        });
+      });
+    };
+
+    const onPriorPinEnded = (event: Event) => {
+      if (trustComplete) return;
+      const detail = (event as CustomEvent<HomePinSession>).detail;
+      if (detail !== 'display') return;
+      requestAnimationFrame(() => trustPinEngage?.retryEngage());
+    };
+    window.addEventListener('rv-home-pin-ended', onPriorPinEnded);
+
+    trustPinEngage = registerScenePinEngage({
+      section: element,
+      sessionId: 'trust',
+      orchestrator: homePin,
+      getTargetScrollY: () => homeSectionFrame.getTrustTargetScrollY(element),
+      supportsPin: () => homeSectionFrame.supportsTrustPinExperience(element),
+      isComplete: () => trustComplete,
+      canStart: () => !homePin.heroLocked() && displaySceneCompleteRef.current,
+      onPinned: () => startTrustWheelSession(),
+      pinMode: 'align-only',
+      alignOvershootMax: homeSectionFrame.TRUST_PIN_ALIGN_OVERSHOOT_MAX,
+      onScrollPlay: () => {
+        if (trustComplete) return;
+        const pinTargetScrollY = homeSectionFrame.getTrustTargetScrollY(element);
+        const pinPathActive =
+          homeSectionFrame.supportsTrustPinExperience(element) &&
+          pinTargetScrollY !== null &&
+          !homePin.heroLocked() &&
+          displaySceneCompleteRef.current;
+        if (pinPathActive) return;
+        trustTl?.play(0);
+      },
+    });
+
+    void whenHomeLayoutReady(element).then(() => trustPinEngage?.refresh());
+
+    cleanup = () => {
+      window.removeEventListener('rv-home-pin-ended', onPriorPinEnded);
+      trustPinEngage?.kill();
+      trustWheelPlay?.detach();
+      trustTl?.kill();
+      homePin.endIfSession('trust');
+    };
+    } catch (error) {
+      logHomeSceneInitError('SCENE 04', error);
+    }
+    return () => cleanup?.();
+  }, trustScope ? { scope: trustScope } : {});
+
+  // SCENE 05 — NEWSROOM (일반 스크롤, 1회 등장 + CSS Hover)
+  useGSAP((_context, contextSafe) => {
+    let cleanup: (() => void) | undefined;
+    try {
+    const element = newsroomScope?.current;
+    if (!element || !contextSafe) return;
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const title = element.querySelector<HTMLElement>('.home-newsroom__title');
+    const desc = element.querySelector<HTMLElement>('.home-newsroom__desc');
+    const more = element.querySelector<HTMLElement>('.home-newsroom__more');
+    const head = element.querySelector<HTMLElement>('.home-newsroom__head');
+    const grid = element.querySelector<HTMLElement>('.home-newsroom__grid');
+    const cards = gsap.utils.toArray<HTMLElement>('.home-newsroom__card', element);
+    const imageReveals = gsap.utils.toArray<HTMLElement>(
+      '.home-newsroom__image-reveal',
+      element,
+    );
+    const cardImages = gsap.utils.toArray<HTMLElement>(
+      '.home-newsroom__image-reveal .home-newsroom__image',
+      element,
+    );
+    if (
+      !head ||
+      !grid ||
+      !title ||
+      !desc ||
+      !more ||
+      cards.length === 0 ||
+      imageReveals.length !== cards.length ||
+      cardImages.length !== cards.length
+    ) {
+      return;
+    }
+
+    const motionTargets = [title, desc, more, ...cards, ...imageReveals, ...cardImages];
+
+    if (media.matches) {
+      gsap.set(motionTargets, { clearProps: 'all' });
+      return;
+    }
+
+    const headTargets = [title, desc, more];
+    gsap.set(headTargets, { opacity: 0, y: 20 });
+    gsap.set(cards, { opacity: 0, y: 28 });
+    gsap.set(imageReveals, {
+      scaleX: 0,
+      transformOrigin: '0% 50%',
+      force3D: true,
+    });
+    gsap.set(cardImages, { scale: 1.08, transformOrigin: '50% 50%', force3D: true });
+
+    const headTl = gsap.timeline({ paused: true });
+    headTl.to(headTargets, {
+      opacity: 1,
+      y: 0,
+      duration: 0.8,
+      stagger: 0.12,
+      ease: 'power3.out',
+    });
+
+    const cardsTl = gsap.timeline({
+      paused: true,
+      onComplete: () => {
+        gsap.set([...imageReveals, ...cardImages], { clearProps: 'transform' });
+      },
+    });
+    cardsTl
+      .to(
+        cards,
+        { opacity: 1, y: 0, duration: 0.9, stagger: 0.45, ease: 'power3.out' },
+        0,
+      )
+      .to(
+        imageReveals,
+        { scaleX: 1, duration: 1.0, stagger: 0.45, ease: 'power3.out' },
+        0,
+      )
+      .to(
+        cardImages,
+        { scale: 1, duration: 1.08, stagger: 0.45, ease: 'power3.out' },
+        0,
+      );
+
+    const pinBlocksNewsroom = () =>
+      homePin.isViewportFrozen() && homePin.getSession() !== null;
+
+    const predecodeImages = () => {
+      element.querySelectorAll('img').forEach((img) => {
+        if (img instanceof HTMLImageElement && img.decode) {
+          void img.decode().catch(() => undefined);
+        }
+      });
+    };
+
+    let headPlayed = false;
+    let cardsPlayed = false;
+
+    const whenPinReleased = (run: () => void) => {
+      const tick = () => {
+        if (pinBlocksNewsroom()) {
+          requestAnimationFrame(tick);
+          return;
+        }
+        run();
+      };
+      tick();
+    };
+
+    const createSceneEnter = (
+      triggerEl: HTMLElement,
+      start: string,
+      run: () => void,
+    ) =>
+      ScrollTrigger.create({
+        trigger: triggerEl,
+        start,
+        once: true,
+        onEnter: () => whenPinReleased(run),
+      });
+
+    const headSt = createSceneEnter(head, 'top 86%', () => {
+      if (headPlayed) return;
+      headPlayed = true;
+      predecodeImages();
+      headTl.play(0);
+    });
+
+    const cardsSt = createSceneEnter(grid, 'top 90%', () => {
+      if (cardsPlayed) return;
+      cardsPlayed = true;
+      if (!headPlayed) {
+        headPlayed = true;
+        headTl.progress(1, false);
+      }
+      predecodeImages();
+      cardsTl.play(0);
+    });
+
+    cleanup = () => {
+      headSt.kill();
+      cardsSt.kill();
+      headTl.kill();
+      cardsTl.kill();
+    };
+    } catch (error) {
+      logHomeSceneInitError('SCENE 05', error);
+      const el = newsroomScope?.current;
+      if (el) {
+        gsap.set(
+          gsap.utils.toArray<HTMLElement>(
+            '.home-newsroom__title, .home-newsroom__desc, .home-newsroom__more, .home-newsroom__card, .home-newsroom__image-reveal, .home-newsroom__image-reveal .home-newsroom__image',
+            el,
+          ),
+          { clearProps: 'all' },
+        );
+      }
+    }
+    return () => cleanup?.();
+  }, newsroomScope ? { scope: newsroomScope } : {});
 
   return { activeSlideIndex, isAnimating, selectSlide: (index: number) => requestSlide.current(index) };
 }

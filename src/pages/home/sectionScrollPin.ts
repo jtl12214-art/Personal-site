@@ -1,8 +1,11 @@
 import { ScrollTrigger } from '@/hooks/useGsapScrollTrigger';
 
-export type HomePinSession = 'lifestyle' | 'display';
+export type HomePinSession = 'lifestyle' | 'display' | 'trust';
 
 type SavedBodyStyle = [string, string];
+type SavedHtmlStyle = [string, string];
+
+const HOME_VIEWPORT_FROZEN_CLASS = 'rv-home-viewport-frozen';
 
 /** 폰트·섹션 이미지 로드 후 ScrollTrigger 기준 좌표 1회 안정화 */
 export function whenHomeLayoutReady(section: HTMLElement): Promise<void> {
@@ -41,6 +44,7 @@ export function createHomePinOrchestrator(heroSelector = '.home-hero') {
   let frozenScrollY = 0;
   let viewportFrozen = false;
   const savedBody: SavedBodyStyle[] = [];
+  const savedHtml: SavedHtmlStyle[] = [];
 
   function heroLocked() {
     const hero = document.querySelector<HTMLElement>(heroSelector);
@@ -52,18 +56,29 @@ export function createHomePinOrchestrator(heroSelector = '.home-hero') {
     document.body.style.setProperty(prop, value);
   }
 
+  function saveHtml(prop: string, value: string) {
+    savedHtml.push([prop, document.documentElement.style.getPropertyValue(prop)]);
+    document.documentElement.style.setProperty(prop, value);
+  }
+
   function applyFrozenViewport() {
+    const docEl = document.documentElement;
     if (viewportFrozen) {
       document.body.style.top = `-${frozenScrollY}px`;
+      window.scrollTo(0, frozenScrollY);
       return;
     }
+    const lockDocHeight = docEl.scrollHeight;
     saveBody('position', 'fixed');
     saveBody('top', `-${frozenScrollY}px`);
     saveBody('left', '0');
     saveBody('width', '100%');
-    document.documentElement.style.overflow = 'hidden';
-    document.body.style.overflow = 'hidden';
+    saveHtml('min-height', `${lockDocHeight}px`);
+    saveHtml('overflow-y', 'scroll');
+    saveHtml('scrollbar-gutter', 'stable');
+    docEl.classList.add(HOME_VIEWPORT_FROZEN_CLASS);
     viewportFrozen = true;
+    window.scrollTo(0, frozenScrollY);
   }
 
   function freezeViewportAt(scrollY: number) {
@@ -80,10 +95,20 @@ export function createHomePinOrchestrator(heroSelector = '.home-hero') {
       if (value) document.body.style.setProperty(prop, value);
       else document.body.style.removeProperty(prop);
     }
-    document.documentElement.style.removeProperty('overflow');
-    document.body.style.removeProperty('overflow');
+    document.documentElement.classList.remove(HOME_VIEWPORT_FROZEN_CLASS);
+    for (const [prop, value] of savedHtml.splice(0).reverse()) {
+      if (value) document.documentElement.style.setProperty(prop, value);
+      else document.documentElement.style.removeProperty(prop);
+    }
     viewportFrozen = false;
     window.scrollTo(0, frozenScrollY);
+  }
+
+  function onScrollClamp() {
+    if (heroLocked() || !viewportFrozen || session === null) return;
+    if (Math.abs(window.scrollY - frozenScrollY) > 1) {
+      window.scrollTo(0, frozenScrollY);
+    }
   }
 
   let sessionWheelHandler: ((event: WheelEvent) => void) | null = null;
@@ -147,6 +172,7 @@ export function createHomePinOrchestrator(heroSelector = '.home-hero') {
       controller = new AbortController();
       const signal = controller.signal;
       window.addEventListener('wheel', onWheel, { passive: false, signal });
+      window.addEventListener('scroll', onScrollClamp, { passive: false, signal });
       window.addEventListener('touchmove', onTouch, { passive: false, signal });
       window.addEventListener('keydown', onKey, { signal });
     }
@@ -154,9 +180,15 @@ export function createHomePinOrchestrator(heroSelector = '.home-hero') {
   }
 
   function completeSession() {
+    const ended = session;
     sessionWheelHandler = null;
     releaseLock();
     session = null;
+    if (ended === 'lifestyle' || ended === 'display') {
+      queueMicrotask(() => {
+        window.dispatchEvent(new CustomEvent('rv-home-pin-ended', { detail: ended }));
+      });
+    }
   }
 
   function endIfSession(id: HomePinSession) {

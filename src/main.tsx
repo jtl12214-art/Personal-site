@@ -24,7 +24,12 @@ function resetOrphanedHomeScrollLock() {
   document.body.style.removeProperty('left');
   document.body.style.removeProperty('width');
   document.documentElement.style.removeProperty('overflow');
+  document.documentElement.style.removeProperty('overflow-y');
+  document.documentElement.style.removeProperty('min-height');
+  document.documentElement.style.removeProperty('scrollbar-gutter');
+  document.documentElement.classList.remove('rv-home-viewport-frozen');
   document.body.style.removeProperty('overflow');
+  document.body.style.removeProperty('overflow-y');
   document.querySelector('.home-hero')?.removeAttribute('data-scroll-locked');
   if (hadFixed && scrollY > 0) {
     window.scrollTo(0, scrollY);
