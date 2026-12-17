@@ -43,7 +43,8 @@ function HeroArrowIcon({ direction }: { direction: 'prev' | 'next' }) {
 export function HomePage() {
   const heroRef = useRef<HTMLElement>(null);
   const lifestyleRef = useRef<HTMLElement>(null);
-  const { activeSlideIndex, isAnimating, selectSlide } = useHomeAnimations(heroRef, lifestyleRef);
+  const displayRef = useRef<HTMLElement>(null);
+  const { activeSlideIndex, isAnimating, selectSlide } = useHomeAnimations(heroRef, lifestyleRef, displayRef);
 
   return (
     <main className="home">
@@ -157,70 +158,86 @@ export function HomePage() {
       </section>
 
       {/* SECTION 03 — RV 디스플레이 */}
-      <section className="home-display" aria-labelledby="home-display-title">
+      <section ref={displayRef} className="home-display" aria-labelledby="home-display-title">
         <div className="home-container home-display__grid">
           <div className="home-display__wide">
-            <img
-              src="/assets/images/home/Main 3P_01.png"
-              alt=""
-              width={1560}
-              height={427}
-            />
+            <div className="home-display__wide-reveal">
+              <img
+                src="/assets/images/home/Main 3P_01.png"
+                alt=""
+                width={1560}
+                height={427}
+              />
+              <span className="home-display__wide-sweep" aria-hidden="true" />
+            </div>
             <div className="home-display__wide-copy">
-              <h2 id="home-display-title" className="home-display__wide-title">
-                일상에 스며드는
-                <br />
-                RV 디스플레이
-              </h2>
-              <p className="home-display__wide-desc">
-                언제 어디서나, 더 자유로운 화면 경험
-                <br />
-                어디서 어떻게 사용하는 것이 편안한지 먼저 고민합니다.
-              </p>
+              <div className="home-display__wide-copy-motion">
+                <h2 id="home-display-title" className="home-display__wide-title">
+                  일상에 스며드는
+                  <br />
+                  RV 디스플레이
+                </h2>
+                <p className="home-display__wide-desc">
+                  언제 어디서나, 더 자유로운 화면 경험
+                  <br />
+                  어디서 어떻게 사용하는 것이 편안한지 먼저 고민합니다.
+                </p>
+              </div>
             </div>
           </div>
 
           <div className="home-display__product">
-            <img
-              src="/assets/images/home/Main 3P_02.png"
-              alt=""
-              width={504}
-              height={432}
-            />
+            <div className="home-display__motion">
+              <img
+                src="/assets/images/home/Main 3P_02.png"
+                alt=""
+                width={504}
+                height={432}
+              />
+            </div>
           </div>
 
           <div className="home-display__story-card">
-            <h3 className="home-display__story-title">
-              가볍게,
-              <br />
-              어디서나
-            </h3>
-            <p className="home-display__story-desc">
-              공간의 제약없이
-              <br />
-              더 자유로운 사용경험
-            </p>
+            <div className="home-display__motion">
+              <h3 className="home-display__story-title">
+                가볍게,
+                <br />
+                어디서나
+              </h3>
+              <p className="home-display__story-desc">
+                공간의 제약없이
+                <br />
+                더 자유로운 사용경험
+              </p>
+            </div>
           </div>
 
           <div className="home-display__right">
             <ul className="home-display__specs">
               {DISPLAY_SPECS.map((spec) => (
                 <li key={spec.product} className="home-display__spec-card">
-                  <Link to={spec.to} className="home-display__spec-link">
-                    <span className="home-display__spec-name">{spec.product}</span>
-                    <strong className="home-display__spec-capacity">{spec.capacity}</strong>
-                    <span className="home-display__spec-runtime">{spec.runtime}</span>
-                  </Link>
+                  <div className="home-display__motion">
+                    <Link to={spec.to} className="home-display__spec-link">
+                      <span className="home-display__spec-name">{spec.product}</span>
+                      <strong className="home-display__spec-capacity">{spec.capacity}</strong>
+                      <span className="home-display__spec-runtime">{spec.runtime}</span>
+                    </Link>
+                  </div>
                 </li>
               ))}
             </ul>
-            <img
-              className="home-display__battery-img"
-              src="/assets/images/home/Main 3P_03.png"
-              alt=""
-              width={636}
-              height={220}
-            />
+            <div className="home-display__battery">
+              <div className="home-display__motion">
+                <img
+                  className="home-display__battery-img"
+                  src="/assets/images/home/Main 3P_03.png"
+                  alt=""
+                  width={636}
+                  height={220}
+                />
+              </div>
+              <span className="home-display__battery-glow" aria-hidden="true" />
+            </div>
           </div>
         </div>
       </section>

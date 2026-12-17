@@ -1,0 +1,120 @@
+import { ScrollTrigger } from '@/hooks/useGsapScrollTrigger';
+import { SCROLL_ALIGN_TOLERANCE } from './homeSectionFrame';
+import type { HomePinSession } from './sectionScrollPin';
+import type { createHomePinOrchestrator } from './sectionScrollPin';
+
+type Orchestrator = ReturnType<typeof createHomePinOrchestrator>;
+
+export type ScenePinEngageHandle = {
+  kill: () => void;
+  refresh: () => void;
+};
+
+/** align-only: 목표 scrollY에 자연 스크롤로 도달한 뒤에만 핀 (훅 스냅·구간 휠 가로채기 없음) */
+export function registerScenePinEngage(options: {
+  section: HTMLElement;
+  sessionId: HomePinSession;
+  orchestrator: Orchestrator;
+  getTargetScrollY: () => number | null;
+  supportsPin: () => boolean;
+  isComplete: () => boolean;
+  canStart: () => boolean;
+  /** engageWheel은 넘기지 않음 — 핀 직후 첫 카드가 스냅 휠과 함께 뜨지 않도록 */
+  onPinned: (targetScrollY: number) => void;
+  onScrollPlay?: () => void;
+  scrollTriggerStart?: string;
+  pinMode?: 'align-only' | 'catch-overshoot';
+}): ScenePinEngageHandle {
+  const pinMode = options.pinMode ?? 'align-only';
+  const startLine = options.scrollTriggerStart ?? 'top 72%';
+  let killed = false;
+  let engaging = false;
+  let pinnedOnce = false;
+  let enterSt: ScrollTrigger | undefined;
+  let scrollListener: (() => void) | undefined;
+
+  const tryEngageWhenAligned = () => {
+    if (killed || engaging || pinnedOnce) return;
+    if (!options.canStart() || options.isComplete()) return;
+    if (options.orchestrator.heroLocked()) return;
+    if (
+      options.orchestrator.getSession() !== null &&
+      options.orchestrator.getSession() !== options.sessionId
+    ) {
+      return;
+    }
+
+    if (!options.supportsPin()) {
+      options.onScrollPlay?.();
+      return;
+    }
+
+    const target = options.getTargetScrollY();
+    if (target === null) {
+      options.onScrollPlay?.();
+      return;
+    }
+
+    let y = window.scrollY;
+    let aligned = Math.abs(y - target) <= SCROLL_ALIGN_TOLERANCE;
+
+    if (!aligned) {
+      const overshoot = y - target;
+      const mayCorrect =
+        (pinMode === 'catch-overshoot' && overshoot > SCROLL_ALIGN_TOLERANCE) ||
+        (pinMode === 'align-only' && overshoot > SCROLL_ALIGN_TOLERANCE && overshoot <= 48);
+      if (!mayCorrect) return;
+      window.scrollTo(0, target);
+      y = window.scrollY;
+      aligned = Math.abs(y - target) <= SCROLL_ALIGN_TOLERANCE;
+      if (!aligned) return;
+    }
+
+    engaging = true;
+    try {
+      const began = options.orchestrator.tryBeginAt(options.sessionId, target);
+      if (
+        !began &&
+        !(
+          options.orchestrator.getSession() === options.sessionId &&
+          options.orchestrator.isViewportFrozen()
+        )
+      ) {
+        return;
+      }
+      pinnedOnce = true;
+      options.onPinned(target);
+    } finally {
+      engaging = false;
+    }
+  };
+
+  enterSt = ScrollTrigger.create({
+    trigger: options.section,
+    start: startLine,
+    end: 'bottom top',
+  });
+
+  const onScroll = () => {
+    if (options.orchestrator.isViewportFrozen()) return;
+    tryEngageWhenAligned();
+  };
+
+  scrollListener = onScroll;
+  window.addEventListener('scroll', scrollListener, { passive: true });
+
+  return {
+    kill: () => {
+      killed = true;
+      enterSt?.kill();
+      enterSt = undefined;
+      if (scrollListener) {
+        window.removeEventListener('scroll', scrollListener);
+        scrollListener = undefined;
+      }
+    },
+    refresh: () => {
+      ScrollTrigger.refresh();
+    },
+  };
+}

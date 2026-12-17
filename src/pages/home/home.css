@@ -312,6 +312,31 @@
   border-radius: 20px;
 }
 
+.home-display__wide-reveal {
+  position: relative;
+  overflow: hidden;
+}
+
+.home-display__wide-sweep {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    100deg,
+    transparent 0%,
+    transparent 38%,
+    rgba(255, 255, 255, 0.08) 46%,
+    rgba(255, 255, 255, 0.2) 50%,
+    rgba(255, 255, 255, 0.08) 54%,
+    transparent 62%,
+    transparent 100%
+  );
+  transform: translate3d(-120%, 0, 0);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
 .home-display__wide img {
   display: block;
   width: 100%;
@@ -321,10 +346,17 @@
 
 .home-display__wide-copy {
   position: absolute;
-  top: 50%;
-  left: 96px;
-  transform: translateY(-50%);
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  padding-left: 96px;
   color: var(--rv-color-white);
+  pointer-events: none;
+}
+
+.home-display__wide-copy-motion {
+  pointer-events: auto;
 }
 
 .home-display__wide-title {
@@ -401,6 +433,10 @@
   background: #f9f9f9;
 }
 
+.home-display__spec-card .home-display__motion {
+  height: 100%;
+}
+
 .home-display__spec-link {
   display: flex;
   flex-direction: column;
@@ -432,12 +468,42 @@
   color: var(--rv-color-sub-black);
 }
 
+.home-display__battery {
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
+}
+
+.home-display__battery-glow {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  border-radius: inherit;
+  background: radial-gradient(
+    ellipse 52% 78% at 74% 56%,
+    rgba(72, 132, 255, 0.42) 0%,
+    rgba(72, 132, 255, 0.12) 42%,
+    transparent 72%
+  );
+  opacity: 0;
+  mix-blend-mode: screen;
+  will-change: opacity;
+}
+
 .home-display__battery-img {
   display: block;
   width: 100%;
   height: 220px;
   border-radius: 20px;
   object-fit: cover;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-display__wide-sweep,
+  .home-display__battery-glow {
+    display: none;
+  }
 }
 
 /* ===== SECTION 04 — 기업 신뢰 지표 (1920 x 900) ===== */
@@ -719,5 +785,12 @@
 
   .home-display__grid {
     grid-template-columns: 504fr 371fr 636fr;
+  }
+}
+
+@media (max-width: 1024px) {
+  .home-display__wide-copy {
+    align-items: flex-end;
+    padding: 24px 28px 32px;
   }
 }

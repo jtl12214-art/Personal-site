@@ -1,10 +1,28 @@
-import { useRef, useState, type RefObject } from 'react';
-import { gsap, ScrollTrigger, useGSAP } from '@/hooks/useGsapScrollTrigger';
+import { useEffect, useRef, useState, type RefObject } from 'react';
+import { gsap, useGSAP } from '@/hooks/useGsapScrollTrigger';
+import {
+  getDisplayTargetScrollY,
+  getLifestyleTargetScrollY,
+  supportsDisplayPinExperience,
+  supportsLifestylePinExperience,
+} from './homeSectionFrame';
+import { registerScenePinEngage } from './homeSectionPinEngage';
+import { attachLifestyleWheelSteps } from './homeLifestyleWheelSteps';
+import { attachDisplayWheelPlay } from './homeDisplayWheelPlay';
+import {
+  createHomePinOrchestrator,
+  whenHomeLayoutReady,
+} from './sectionScrollPin';
 
 // Continuous hero progress across all slides: 0.0 ~ 3.0
 // 0.0~1.0 = slide 1, 1.0~2.0 = slide 2, 2.0~3.0 = slide 3
 export const WHEEL_PIXELS_PER_SLIDE = 1200;
 export const MAX_WHEEL_PIXELS_PER_EVENT = 360;
+
+/** Per-indicator fill from continuous hero progress (0 … slideCount). */
+export function heroGaugeProgress(progressValue: number, index: number): number {
+  return Math.max(0, Math.min(1, progressValue - index));
+}
 
 export const HERO_MOTION = {
   slideDuration: 3,
@@ -30,10 +48,24 @@ export const HERO_MOTION = {
 
 type SavedStyle = [CSSStyleDeclaration, string, string, string];
 
-export function useHomeAnimations(scope: RefObject<HTMLElement | null>, lifestyleScope?: RefObject<HTMLElement | null>) {
+export function useHomeAnimations(
+  scope: RefObject<HTMLElement | null>,
+  lifestyleScope?: RefObject<HTMLElement | null>,
+  displayScope?: RefObject<HTMLElement | null>,
+) {
   const [activeSlideIndex, setActiveSlideIndex] = useState(0);
   const [isAnimating, setIsAnimating] = useState(false);
   const requestSlide = useRef<(index: number) => void>(() => {});
+  const homePinRef = useRef(createHomePinOrchestrator());
+  const homePin = homePinRef.current;
+  const lifestyleSceneCompleteRef = useRef(false);
+
+  useEffect(() => {
+    homePin.forceCleanup();
+    return () => {
+      homePin.forceCleanup();
+    };
+  }, [homePin]);
 
   useGSAP((_context, contextSafe) => {
     const element = scope.current;
@@ -60,10 +92,11 @@ export function useHomeAnimations(scope: RefObject<HTMLElement | null>, lifestyl
     // Continuous hero progress across all slides: 0.0 ~ 3.0
     // 0.0~1.0 = slide 1, 1.0~2.0 = slide 2, 2.0~3.0 = slide 3
     const progress = { value: 0, target: 0 };
-    // Previously completed slide gauges stay at 100% until reverse navigation.
-    const completedGauges = new Set<number>();
+    // Continuous progress spans [0, visuals.length]: each unit is one slide.
+    const maxProgress = visuals.length;
     // Pending slide transition requested while busy; resolved after finish().
     let pendingTransition: number | undefined;
+    let pendingExitScrollPx = 0;
     let pending: { index: number | 'exit'; readyAt: number } | undefined;
     let transition: gsap.core.Timeline | undefined;
     let ambient: gsap.core.Timeline | undefined;
@@ -73,27 +106,50 @@ export function useHomeAnimations(scope: RefObject<HTMLElement | null>, lifestyl
       return Math.min(Math.max(Math.floor(prog), 0), visuals.length - 1);
     }
 
-    function slideProgress(prog: number) {
-      const frac = prog - Math.floor(prog);
-      return Math.max(0, Math.min(1, frac));
-    }
-
     function renderProgress() {
-      const cur = currentIndexFrom(progress.value);
+      const value = progress.value;
       gauges.forEach((gauge, index) => {
-        if (completedGauges.has(index)) {
-          gauge.style.setProperty('--hero-progress', '1');
-        } else if (index === cur) {
-          gauge.style.setProperty('--hero-progress', String(slideProgress(progress.value)));
-        } else {
-          gauge.style.setProperty('--hero-progress', '0');
-        }
+        gauge.style.setProperty('--hero-progress', String(heroGaugeProgress(value, index)));
       });
     }
 
     function setTarget(value: number) {
-      progress.target = Math.max(0, Math.min(visuals.length - 1, value));
+      progress.target = Math.max(0, Math.min(maxProgress, value));
       renderProgress();
+    }
+
+    function heroProgressComplete() {
+      return progress.value >= maxProgress - 1e-3 && progress.target >= maxProgress - 1e-3;
+    }
+
+    function settleLastSlideVisual() {
+      const last = visuals.length - 1;
+      transition?.kill();
+      ambient?.kill();
+      settleTransition = undefined;
+      pendingTransition = undefined;
+      busy = false;
+      setIsAnimating(false);
+      gsap.set(visuals, { autoAlpha: 0 });
+      gsap.set(copies, { autoAlpha: 0 });
+      gsap.set([visuals[last], copies[last]], { autoAlpha: 1 });
+      gsap.set(copies[last].querySelectorAll('.home-hero__line-motion'), { y: 0, opacity: 1 });
+      current = last;
+      setActiveSlideIndex(last);
+    }
+
+    /** Unlock page scroll and apply wheel input that was absorbed while locked. */
+    function releaseHeroScroll(_forwardPx: number) {
+      if (!locked) return;
+      pendingExitScrollPx = 0;
+      pending = undefined;
+      progress.value = progress.target = maxProgress;
+      renderProgress();
+      if (current !== visuals.length - 1 || busy) {
+        settleLastSlideVisual();
+      }
+      unlock();
+      /* SCENE 02는 자연 스크롤로 목표 지점까지 내려간 뒤 핀 — 한꺼번에 scrollBy 하지 않음 */
     }
 
     function setTemporaryStyle(style: CSSStyleDeclaration, property: string, value: string) {
@@ -141,10 +197,9 @@ export function useHomeAnimations(scope: RefObject<HTMLElement | null>, lifestyl
         if (disposed) return;
         gsap.set(visuals.filter((_, i) => i !== index), { autoAlpha: 0 });
         gsap.set(copies.filter((_, i) => i !== index), { autoAlpha: 0 });
-        const prev = current;
         current = index;
         setActiveSlideIndex(index);
-        progress.value = index;
+        progress.value = Math.max(progress.value, index);
         lastFrame = performance.now();
         settleTransition = undefined;
         busy = false;
@@ -153,18 +208,12 @@ export function useHomeAnimations(scope: RefObject<HTMLElement | null>, lifestyl
         if (pendingTransition !== undefined) {
           const target = pendingTransition;
           pendingTransition = undefined;
-          const next = currentIndexFrom(target);
+          progress.target = Math.max(progress.target, target);
+          renderProgress();
+          const next = currentIndexFrom(progress.target);
           if (next !== current && next >= 0 && next < visuals.length) {
-            progress.target = target;
-            renderProgress();
-          }
-        }
-        // Forward navigation: keep the gauge of the slide we just left at 100%.
-        if (index > prev) {
-          completedGauges.add(prev);
-        } else if (index < prev) {
-          for (let i = index + 1; i < visuals.length; i++) {
-            completedGauges.delete(i);
+            play(next);
+            return;
           }
         }
         renderProgress();
@@ -249,19 +298,35 @@ export function useHomeAnimations(scope: RefObject<HTMLElement | null>, lifestyl
       lastFrame = now;
       if (disposed || document.hidden || !started) return;
 
+      // Auto-advance target while hero is active (including during slide transitions).
+      if (locked && progress.target < maxProgress && now - lastInput >= HERO_MOTION.inputResumeMs) {
+        setTarget(progress.target + elapsed / (HERO_MOTION.slideDuration * 1000));
+      }
+
       // Smooth interpolation: displayed value follows target (~0.12s), continues even while busy.
       if (progress.value !== progress.target) {
-        const maxStep = elapsed / 120;
+        const endRush =
+          progress.target >= maxProgress - 1e-3 && pendingExitScrollPx > 0;
+        const maxStep = elapsed / (endRush ? 36 : 120);
         progress.value += Math.sign(progress.target - progress.value) * Math.min(Math.abs(progress.target - progress.value), maxStep);
         renderProgress();
       }
 
-      if (busy) return;
-
-      // Auto-advance target continuously.
-      if (!locked && progress.target < visuals.length - 1 && now - lastInput >= HERO_MOTION.inputResumeMs) {
-        setTarget(progress.target + elapsed / (HERO_MOTION.slideDuration * 1000));
+      if (
+        pendingExitScrollPx > 0 &&
+        progress.target >= maxProgress - 1e-3 &&
+        progress.value >= maxProgress - 0.02 &&
+        progress.value < maxProgress - 1e-3
+      ) {
+        progress.value = maxProgress;
+        renderProgress();
       }
+
+      if (progress.value === progress.target) {
+        renderProgress();
+      }
+
+      if (busy) return;
 
       // Trigger slide transition when target crosses an integer boundary.
       const targetIndex = currentIndexFrom(progress.target);
@@ -274,7 +339,7 @@ export function useHomeAnimations(scope: RefObject<HTMLElement | null>, lifestyl
         if (now < pending.readyAt) return;
         const t = pending.index;
         if (t === 'exit') {
-          if (progress.value >= visuals.length - 1) unlock();
+          if (heroProgressComplete()) unlock();
           pending = undefined;
           return;
         }
@@ -283,14 +348,40 @@ export function useHomeAnimations(scope: RefObject<HTMLElement | null>, lifestyl
     });
     gsap.ticker.add(tick);
 
-    function applyInput(pixels: number) {
+    /** @returns true when page scroll should take over (forward: releaseHeroScroll; backward: unlock only). */
+    function applyInput(pixels: number): boolean {
       lastInput = performance.now();
+
+      if (pixels < 0 && progress.target <= 0 && progress.value <= 0) {
+        return true;
+      }
+
       // Always apply immediately, even while busy — no buffering, no drop.
-      const next = progress.target + pixels / WHEEL_PIXELS_PER_SLIDE;
-      setTarget(next);
+      if (pixels !== 0) {
+        setTarget(progress.target + pixels / WHEEL_PIXELS_PER_SLIDE);
+      }
+
+      if (progress.target >= maxProgress - 1e-3) {
+        progress.target = maxProgress;
+        const last = visuals.length - 1;
+        if (pixels > 0 && current === last) {
+          progress.value = maxProgress;
+          renderProgress();
+        }
+      }
+
+      if (pixels > 0 && progress.target >= maxProgress - 1e-3 && !heroProgressComplete()) {
+        pendingExitScrollPx = Math.min(2400, pendingExitScrollPx + pixels);
+      }
+
+      // User-driven forward scroll after HERO complete — not tied to transition onComplete or busy.
+      if (pixels > 0 && heroProgressComplete()) {
+        return true;
+      }
+
       if (busy) {
         pendingTransition = progress.target;
-        return;
+        return false;
       }
       if (pending === undefined) {
         const nextIdx = currentIndexFrom(progress.target);
@@ -298,6 +389,7 @@ export function useHomeAnimations(scope: RefObject<HTMLElement | null>, lifestyl
           play(nextIdx);
         }
       }
+      return false;
     }
     function scrollShortViewport(delta: number) {
       const remaining = inner.scrollHeight - inner.clientHeight;
@@ -312,7 +404,13 @@ export function useHomeAnimations(scope: RefObject<HTMLElement | null>, lifestyl
       const raw = event.deltaY * (event.deltaMode === 1 ? HERO_MOTION.linePixels : event.deltaMode === 2 ? window.innerHeight : 1);
       const delta = Math.max(-MAX_WHEEL_PIXELS_PER_EVENT, Math.min(MAX_WHEEL_PIXELS_PER_EVENT, raw));
       lastInput = now;
-      if (!scrollShortViewport(delta)) applyInput(delta);
+      if (!scrollShortViewport(delta)) {
+        if (applyInput(delta)) {
+          if (delta > 0) releaseHeroScroll(delta);
+          else unlock();
+          return;
+        }
+      }
       // Cancel before the browser can move the document, including inertia tails.
       event.preventDefault();
     }, { passive: false, signal: events.signal });
@@ -330,7 +428,13 @@ export function useHomeAnimations(scope: RefObject<HTMLElement | null>, lifestyl
       if (Math.abs(dx) > Math.abs(dy)) return;
       lastInput = performance.now();
       const delta = Math.max(-MAX_WHEEL_PIXELS_PER_EVENT, Math.min(MAX_WHEEL_PIXELS_PER_EVENT, dy));
-      if (!scrollShortViewport(delta)) applyInput(delta);
+      if (!scrollShortViewport(delta)) {
+        if (applyInput(delta)) {
+          if (delta > 0) releaseHeroScroll(delta);
+          else unlock();
+          return;
+        }
+      }
       event.preventDefault();
     }, { passive: false, signal: events.signal });
     window.addEventListener('keydown', (event) => {
@@ -344,7 +448,13 @@ export function useHomeAnimations(scope: RefObject<HTMLElement | null>, lifestyl
       const signedDirection = event.key === ' ' && event.shiftKey ? -1 : direction;
       lastInput = performance.now();
       const delta = signedDirection * HERO_MOTION.keyboardPixels;
-      if (!scrollShortViewport(delta)) applyInput(delta);
+      if (!scrollShortViewport(delta)) {
+        if (applyInput(delta)) {
+          if (delta > 0) releaseHeroScroll(delta);
+          else unlock();
+          return;
+        }
+      }
       event.preventDefault();
     }, { signal: events.signal });
     // Explicit keyboard focus outside the scene must never be trapped offscreen.
@@ -386,7 +496,7 @@ export function useHomeAnimations(scope: RefObject<HTMLElement | null>, lifestyl
     };
   }, { scope });
 
-  // SCENE 02 — LIFESTYLE 애니메이션 (좌→우 순차 등장)
+  // SCENE 02 — LIFESTYLE 애니메이션 (MOVE → FIT → STAY 순차 등장)
   useGSAP((_context, contextSafe) => {
     const element = lifestyleScope?.current;
     if (!element || !contextSafe) return;
@@ -399,26 +509,215 @@ export function useHomeAnimations(scope: RefObject<HTMLElement | null>, lifestyl
       return;
     }
 
-    let lifestyleTl: gsap.core.Timeline | undefined;
-    const st = ScrollTrigger.create({
-      trigger: element,
-      start: 'top 85%',
-      once: true,
-      toggleActions: 'play none none none',
-      onEnter: () => {
-        lifestyleTl = gsap.timeline();
-        lifestyleTl.fromTo(cards,
-          { y: 24, scale: 1.04, opacity: 0 },
-          { y: 0, scale: 1, opacity: 1, duration: 0.6, stagger: 0.25, ease: 'power2.out' }
-        );
+    gsap.set(cards, { y: 24, opacity: 0 });
+
+    let lifestyleComplete = false;
+    let lifestyleWheelSteps: ReturnType<typeof attachLifestyleWheelSteps> | undefined;
+    let lifestylePinEngage: ReturnType<typeof registerScenePinEngage> | undefined;
+
+    const finishLifestyle = () => {
+      if (lifestyleComplete) return;
+      lifestyleComplete = true;
+      lifestyleSceneCompleteRef.current = true;
+      lifestyleWheelSteps?.detach();
+      lifestyleWheelSteps = undefined;
+      if (homePin.getSession() === 'lifestyle') {
+        homePin.completeSession();
+      }
+    };
+
+    const startLifestyleWheelSession = () => {
+      if (lifestyleComplete || lifestyleWheelSteps) return;
+      gsap.set(cards, { y: 24, opacity: 0 });
+      lifestyleWheelSteps = attachLifestyleWheelSteps({
+        orchestrator: homePin,
+        cards,
+        onAllCardsShown: finishLifestyle,
+        onCancelled: () => {
+          lifestyleWheelSteps = undefined;
+        },
+      });
+    };
+
+    lifestylePinEngage = registerScenePinEngage({
+      section: element,
+      sessionId: 'lifestyle',
+      orchestrator: homePin,
+      getTargetScrollY: () => getLifestyleTargetScrollY(element),
+      supportsPin: () => supportsLifestylePinExperience(element),
+      isComplete: () => lifestyleComplete,
+      canStart: () => !homePin.heroLocked(),
+      onPinned: () => startLifestyleWheelSession(),
+      pinMode: 'align-only',
+      onScrollPlay: () => {
+        if (lifestyleComplete || supportsLifestylePinExperience(element)) return;
+        gsap.to(cards, {
+          y: 0,
+          opacity: 1,
+          duration: 0.8,
+          stagger: 0.9,
+          ease: 'power3.out',
+          delay: 0.15,
+          onComplete: finishLifestyle,
+        });
       },
     });
 
+    void whenHomeLayoutReady(element).then(() => lifestylePinEngage?.refresh());
+
     return () => {
-      lifestyleTl?.kill();
-      st.kill();
+      lifestylePinEngage?.kill();
+      lifestyleWheelSteps?.detach();
+      homePin.endIfSession('lifestyle');
     };
   }, lifestyleScope ? { scope: lifestyleScope } : {});
+
+  // SCENE 03 — RV DISPLAY (와이드 Reveal / Sweep, 하단 순차 등장, 블루 펄스)
+  useGSAP((_context, contextSafe) => {
+    const element = displayScope?.current;
+    if (!element || !contextSafe) return;
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const wideReveal = element.querySelector<HTMLElement>('.home-display__wide-reveal');
+    const wideImg = element.querySelector<HTMLElement>('.home-display__wide-reveal img');
+    const sweep = element.querySelector<HTMLElement>('.home-display__wide-sweep');
+    const wideCopyMotion = element.querySelector<HTMLElement>('.home-display__wide-copy-motion');
+    const productMotion = element.querySelector<HTMLElement>('.home-display__product .home-display__motion');
+    const storyMotion = element.querySelector<HTMLElement>('.home-display__story-card .home-display__motion');
+    const specMotions = gsap.utils.toArray<HTMLElement>('.home-display__spec-card .home-display__motion', element);
+    const batteryMotion = element.querySelector<HTMLElement>('.home-display__battery .home-display__motion');
+    const batteryGlow = element.querySelector<HTMLElement>('.home-display__battery-glow');
+
+    if (
+      !wideReveal || !wideImg || !sweep || !wideCopyMotion ||
+      !productMotion || !storyMotion || !batteryMotion || !batteryGlow
+    ) {
+      return;
+    }
+
+    const copyLines = wideCopyMotion.querySelectorAll<HTMLElement>('.home-display__wide-title, .home-display__wide-desc');
+
+    const motionTargets = [productMotion, storyMotion, ...specMotions, batteryMotion];
+
+    if (media.matches) {
+      gsap.set([wideReveal, wideImg, sweep, wideCopyMotion, copyLines, ...motionTargets, batteryGlow], {
+        clearProps: 'all',
+      });
+      return;
+    }
+
+    gsap.set(wideReveal, { clipPath: 'inset(0 100% 0 0)' });
+    gsap.set(wideImg, { scale: 1.05, transformOrigin: '50% 50%' });
+    gsap.set(sweep, { xPercent: -120, opacity: 0 });
+    gsap.set(copyLines, { opacity: 0, y: 20 });
+    gsap.set(motionTargets, { opacity: 0, y: 24 });
+    gsap.set(batteryGlow, { opacity: 0 });
+
+    const enterDelay = 0.3;
+    const rowStagger = 0.3;
+    const bottomAt = 2.85;
+    let displayTl: gsap.core.Timeline | undefined;
+    let displayComplete = false;
+    let displayWheelPlay: ReturnType<typeof attachDisplayWheelPlay> | undefined;
+    let displayPinEngage: ReturnType<typeof registerScenePinEngage> | undefined;
+
+    const finishDisplay = () => {
+      if (displayComplete) return;
+      displayComplete = true;
+      displayWheelPlay?.detach();
+      displayWheelPlay = undefined;
+      if (homePin.getSession() === 'display') {
+        homePin.completeSession();
+      }
+    };
+
+    displayTl = gsap.timeline({
+      paused: true,
+      delay: enterDelay,
+      onComplete: () => finishDisplay(),
+    });
+    displayTl
+      .to(wideReveal, { clipPath: 'inset(0 0% 0 0)', duration: 1.35, ease: 'power3.out' }, 0)
+      .to(wideImg, { scale: 1, duration: 1.35, ease: 'power3.out' }, 0)
+      .to(sweep, { opacity: 0.85, duration: 0.35, ease: 'power1.out' }, 0.55)
+      .to(sweep, { xPercent: 130, duration: 1.75, ease: 'power1.inOut' }, 0.55)
+      .to(sweep, { opacity: 0, duration: 0.45, ease: 'power1.in' }, 2.1)
+      .to(
+        copyLines,
+        { opacity: 1, y: 0, duration: 0.9, stagger: 0.18, ease: 'power3.out' },
+        0.65,
+      )
+      .to(productMotion, { opacity: 1, y: 0, duration: 0.95, ease: 'power3.out' }, bottomAt)
+      .to(storyMotion, { opacity: 1, y: 0, duration: 0.95, ease: 'power3.out' }, bottomAt + rowStagger)
+      .to(
+        specMotions,
+        { opacity: 1, y: 0, duration: 0.95, stagger: rowStagger, ease: 'power3.out' },
+        bottomAt + rowStagger * 2,
+      )
+      .to(
+        batteryMotion,
+        { opacity: 1, y: 0, duration: 0.95, ease: 'power3.out' },
+        bottomAt + rowStagger * (2 + specMotions.length),
+      );
+
+    specMotions.forEach((motionEl, cardIndex) => {
+      const parts = motionEl.querySelectorAll<HTMLElement>(
+        '.home-display__spec-name, .home-display__spec-capacity, .home-display__spec-runtime',
+      );
+      gsap.set(parts, { opacity: 0, y: 10 });
+      displayTl!.to(
+        parts,
+        { opacity: 1, y: 0, duration: 0.45, stagger: 0.08, ease: 'power3.out' },
+        bottomAt + rowStagger * 2 + cardIndex * rowStagger + 0.12,
+      );
+    });
+
+    const pulseAt = bottomAt + rowStagger * (2 + specMotions.length) + 0.95 + 0.45;
+    displayTl
+      .fromTo(
+        batteryGlow,
+        { opacity: 0 },
+        { opacity: 0.38, duration: 1.15, ease: 'sine.inOut' },
+        pulseAt,
+      )
+      .to(batteryGlow, { opacity: 0, duration: 1.25, ease: 'sine.inOut' });
+
+    const startDisplayWheelSession = () => {
+      if (displayComplete || displayWheelPlay) return;
+      displayTl!.pause(0);
+      displayWheelPlay = attachDisplayWheelPlay({
+        orchestrator: homePin,
+        timeline: displayTl!,
+        onCancelled: () => {
+          displayWheelPlay = undefined;
+        },
+      });
+    };
+
+    displayPinEngage = registerScenePinEngage({
+      section: element,
+      sessionId: 'display',
+      orchestrator: homePin,
+      getTargetScrollY: () => getDisplayTargetScrollY(element),
+      supportsPin: () => supportsDisplayPinExperience(element),
+      isComplete: () => displayComplete,
+      canStart: () => !homePin.heroLocked() && lifestyleSceneCompleteRef.current,
+      onPinned: () => startDisplayWheelSession(),
+      pinMode: 'align-only',
+      onScrollPlay: () => {
+        if (displayComplete) return;
+        displayTl?.play(0);
+      },
+    });
+
+    void whenHomeLayoutReady(element).then(() => displayPinEngage?.refresh());
+
+    return () => {
+      displayPinEngage?.kill();
+      displayWheelPlay?.detach();
+      displayTl?.kill();
+      homePin.endIfSession('display');
+    };
+  }, displayScope ? { scope: displayScope } : {});
 
   return { activeSlideIndex, isAnimating, selectSlide: (index: number) => requestSlide.current(index) };
 }
