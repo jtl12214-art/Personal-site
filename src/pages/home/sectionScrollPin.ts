@@ -1,4 +1,9 @@
 import { ScrollTrigger } from '@/hooks/useGsapScrollTrigger';
+import {
+  homeDiagRecord,
+  homeDiagRecordLayoutReady,
+  homeDiagRecordScrollTo,
+} from './homeSceneDiagnostics';
 
 export type HomePinSession = 'lifestyle' | 'display' | 'trust';
 
@@ -28,8 +33,10 @@ export function whenHomeLayoutReady(section: HTMLElement): Promise<void> {
       }
     });
   })).then(() => {
+    homeDiagRecordLayoutReady(section.className || 'section', 'images-done');
     ScrollTrigger.clearScrollMemory?.();
     ScrollTrigger.refresh();
+    homeDiagRecordLayoutReady(section.className || 'section', 'refresh');
   });
 }
 
@@ -65,6 +72,7 @@ export function createHomePinOrchestrator(heroSelector = '.home-hero') {
     const docEl = document.documentElement;
     if (viewportFrozen) {
       document.body.style.top = `-${frozenScrollY}px`;
+      homeDiagRecordScrollTo('applyFrozenViewport-frozen', frozenScrollY);
       window.scrollTo(0, frozenScrollY);
       return;
     }
@@ -78,12 +86,18 @@ export function createHomePinOrchestrator(heroSelector = '.home-hero') {
     saveHtml('scrollbar-gutter', 'stable');
     docEl.classList.add(HOME_VIEWPORT_FROZEN_CLASS);
     viewportFrozen = true;
+    homeDiagRecordScrollTo('applyFrozenViewport-init', frozenScrollY);
     window.scrollTo(0, frozenScrollY);
+    homeDiagRecord('pin', 'viewport.freeze', { frozenScrollY, session }, {
+      bucket: 'pin',
+      field: 'freeze',
+    });
   }
 
   function freezeViewportAt(scrollY: number) {
     frozenScrollY = Math.max(0, Math.round(scrollY));
     if (!viewportFrozen && Math.abs(window.scrollY - frozenScrollY) > 1) {
+      homeDiagRecordScrollTo('freezeViewportAt', frozenScrollY);
       window.scrollTo(0, frozenScrollY);
     }
     applyFrozenViewport();
@@ -91,6 +105,10 @@ export function createHomePinOrchestrator(heroSelector = '.home-hero') {
 
   function unfreezeViewport() {
     if (!viewportFrozen) return;
+    homeDiagRecord('pin', 'viewport.unfreeze', { frozenScrollY, session }, {
+      bucket: 'pin',
+      field: 'unfreeze',
+    });
     for (const [prop, value] of savedBody.splice(0).reverse()) {
       if (value) document.body.style.setProperty(prop, value);
       else document.body.style.removeProperty(prop);
@@ -101,12 +119,14 @@ export function createHomePinOrchestrator(heroSelector = '.home-hero') {
       else document.documentElement.style.removeProperty(prop);
     }
     viewportFrozen = false;
+    homeDiagRecordScrollTo('unfreezeViewport', frozenScrollY);
     window.scrollTo(0, frozenScrollY);
   }
 
   function onScrollClamp() {
     if (heroLocked() || !viewportFrozen || session === null) return;
     if (Math.abs(window.scrollY - frozenScrollY) > 1) {
+      homeDiagRecordScrollTo('onScrollClamp', frozenScrollY);
       window.scrollTo(0, frozenScrollY);
     }
   }
@@ -162,8 +182,17 @@ export function createHomePinOrchestrator(heroSelector = '.home-hero') {
   }
 
   function tryBeginAt(id: HomePinSession, scrollY: number): boolean {
-    if (heroLocked() || session !== null) return false;
+    if (heroLocked() || session !== null) {
+      homeDiagRecord('pin', 'tryBeginAt.fail', {
+        id,
+        scrollY,
+        heroLocked: heroLocked(),
+        activeSession: session,
+      }, { bucket: 'pin', field: 'tryBeginFail' });
+      return false;
+    }
     session = id;
+    homeDiagRecord('pin', 'tryBeginAt.ok', { id, scrollY }, { bucket: 'pin', field: 'tryBeginOk' });
     freezeViewportAt(scrollY);
     if (depth === 0) {
       depth = 1;
@@ -179,6 +208,7 @@ export function createHomePinOrchestrator(heroSelector = '.home-hero') {
 
   function completeSession() {
     const ended = session;
+    homeDiagRecord('pin', 'completeSession', { ended }, { bucket: 'pin', field: 'completeSession' });
     sessionWheelHandler = null;
     releaseLock();
     session = null;
@@ -191,10 +221,12 @@ export function createHomePinOrchestrator(heroSelector = '.home-hero') {
 
   function endIfSession(id: HomePinSession) {
     if (session !== id) return;
+    homeDiagRecord('pin', 'endIfSession', { id }, { bucket: 'pin', field: 'endIfSession' });
     completeSession();
   }
 
   function forceCleanup() {
+    homeDiagRecord('pin', 'forceCleanup', {}, { bucket: 'pin', field: 'forceCleanup' });
     sessionWheelHandler = null;
     controller?.abort();
     controller = undefined;

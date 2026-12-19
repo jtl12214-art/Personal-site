@@ -5,6 +5,13 @@ import { registerScenePinEngage } from './homeSectionPinEngage';
 import { attachLifestyleWheelSteps } from './homeLifestyleWheelSteps';
 import { attachDisplayWheelPlay, attachSegmentWheelPlay } from './homeDisplayWheelPlay';
 import {
+  homeDiagNextTimelineId,
+  homeDiagProbeTimeline,
+  homeDiagRecord,
+  homeDiagSetStateProvider,
+  installHomeSceneDiagnostics,
+} from './homeSceneDiagnostics';
+import {
   createHomePinOrchestrator,
   whenHomeLayoutReady,
   type HomePinSession,
@@ -74,6 +81,14 @@ export function useHomeAnimations(
   const displaySceneCompleteRef = useRef(false);
 
   useEffect(() => {
+    installHomeSceneDiagnostics();
+    homeDiagSetStateProvider(() => ({
+      lifestyleSceneComplete: lifestyleSceneCompleteRef.current,
+      displaySceneComplete: displaySceneCompleteRef.current,
+      pinSession: homePin.getSession(),
+      pinFrozen: homePin.isViewportFrozen(),
+      pinFrozenScrollY: homePin.getFrozenScrollY(),
+    }));
     homePin.forceCleanup();
     return () => {
       homePin.forceCleanup();
@@ -633,6 +648,7 @@ export function useHomeAnimations(
       if (lifestyleComplete) return;
       lifestyleComplete = true;
       lifestyleSceneCompleteRef.current = true;
+      homeDiagRecord('lifestyle', 'lifestyle.finish', {}, { bucket: 'lifestyle', field: 'finishLifestyle' });
       lifestyleWheelSteps?.detach();
       lifestyleWheelSteps = undefined;
       if (homePin.getSession() === 'lifestyle') {
@@ -778,6 +794,10 @@ export function useHomeAnimations(
       if (displayComplete) return;
       displayComplete = true;
       displaySceneCompleteRef.current = true;
+      homeDiagRecord('display', 'display.finishDisplay', {}, {
+        bucket: 'display',
+        field: 'finishDisplay',
+      });
       displayWheelPlay?.detach();
       displayWheelPlay = undefined;
       gsap.set(motionLayerTargets, { clearProps: 'willChange' });
@@ -796,6 +816,8 @@ export function useHomeAnimations(
     };
 
     displayTl = gsap.timeline({ paused: true });
+    const displayTimelineId = homeDiagNextTimelineId('display');
+    homeDiagProbeTimeline(displayTl, { scene: 'display', timelineId: displayTimelineId });
     displayTl
       .to(wideReveal, { scaleX: 1, duration: revealDur, ease: 'power3.out' }, 0)
       .to(wideImg, { scale: 1, duration: scaleDur, ease: 'power3.out' }, 0)
@@ -863,6 +885,12 @@ export function useHomeAnimations(
 
     const startDisplayWheelSession = () => {
       if (displayComplete || displayWheelPlay || !displayTl) return;
+      homeDiagRecord(
+        'display',
+        'display.startWheelSession',
+        { timelineId: displayTimelineId, tlTimeBefore: displayTl.time() },
+        { bucket: 'display', field: 'startWheelSession' },
+      );
       displayTl.progress(0, false);
       displayTl.pause();
       warmDisplayMotionLayers();
@@ -919,6 +947,10 @@ export function useHomeAnimations(
           !homePin.heroLocked() &&
           lifestyleSceneCompleteRef.current;
         if (pinPathActive) return;
+        homeDiagRecord('display', 'display.onScrollPlay-play0', { timelineId: displayTimelineId }, {
+          bucket: 'display',
+          field: 'onScrollPlay',
+        });
         displayTl?.play(0);
       },
     });
@@ -926,6 +958,10 @@ export function useHomeAnimations(
     void whenHomeLayoutReady(element).then(() => displayPinEngage?.refresh());
 
     cleanup = () => {
+      homeDiagRecord('display', 'display.useGSAP-cleanup', { timelineId: displayTimelineId }, {
+        bucket: 'display',
+        field: 'useGsapCleanup',
+      });
       window.removeEventListener('rv-home-pin-ended', onLifestylePinEnded);
       displayPinEngage?.kill();
       displayWheelPlay?.detach();
@@ -1036,6 +1072,9 @@ export function useHomeAnimations(
 
     const segmentEndTimes = [g1End, g2End, g3End, completeAtTime];
 
+    const trustTimelineId = homeDiagNextTimelineId('trust');
+    homeDiagProbeTimeline(trustTl, { scene: 'trust', timelineId: trustTimelineId });
+
     let trustComplete = false;
     let trustWheelPlay: ReturnType<typeof attachSegmentWheelPlay> | undefined;
     let trustPinEngage: ReturnType<typeof registerScenePinEngage> | undefined;
@@ -1054,6 +1093,10 @@ export function useHomeAnimations(
     const finishTrust = () => {
       if (trustComplete) return;
       trustComplete = true;
+      homeDiagRecord('trust', 'trust.finishTrust', { timelineId: trustTimelineId }, {
+        bucket: 'trust',
+        field: 'finishTrust',
+      });
       trustWheelPlay?.detach();
       trustWheelPlay = undefined;
       gsap.set(motionLayers, { clearProps: 'willChange' });
@@ -1074,6 +1117,12 @@ export function useHomeAnimations(
 
     const startTrustWheelSession = () => {
       if (trustComplete || trustWheelPlay || !trustTl) return;
+      homeDiagRecord(
+        'trust',
+        'trust.startWheelSession',
+        { timelineId: trustTimelineId, tlTimeBefore: trustTl.time() },
+        { bucket: 'trust', field: 'startWheelSession' },
+      );
       trustTl.progress(0, false);
       trustTl.pause();
       warmTrustMotionLayers();
@@ -1103,7 +1152,21 @@ export function useHomeAnimations(
       if (trustComplete) return;
       const detail = (event as CustomEvent<HomePinSession>).detail;
       if (detail !== 'display') return;
-      requestAnimationFrame(() => trustPinEngage?.retryEngage());
+      requestAnimationFrame(() => {
+        const canStart =
+          !homePin.heroLocked() && displaySceneCompleteRef.current;
+        if (!canStart) {
+          homeDiagRecord(
+            'trust',
+            'trust.retry-after-display-pin-end-blocked',
+            { canStart, displaySceneComplete: displaySceneCompleteRef.current },
+            { bucket: 'trust', field: 'canStartBlocked' },
+          );
+        } else {
+          homeDiagRecord('trust', 'trust.retry-after-display-pin-end', { canStart });
+        }
+        trustPinEngage?.retryEngage();
+      });
     };
     window.addEventListener('rv-home-pin-ended', onPriorPinEnded);
 
@@ -1114,7 +1177,10 @@ export function useHomeAnimations(
       getTargetScrollY: () => homeSectionFrame.getTrustTargetScrollY(element),
       supportsPin: () => homeSectionFrame.supportsTrustPinExperience(element),
       isComplete: () => trustComplete,
-      canStart: () => !homePin.heroLocked() && displaySceneCompleteRef.current,
+      canStart: () => {
+        const value = !homePin.heroLocked() && displaySceneCompleteRef.current;
+        return value;
+      },
       onPinned: () => startTrustWheelSession(),
       pinMode: 'align-only',
       alignOvershootMax: homeSectionFrame.TRUST_PIN_ALIGN_OVERSHOOT_MAX,
@@ -1127,6 +1193,10 @@ export function useHomeAnimations(
           !homePin.heroLocked() &&
           displaySceneCompleteRef.current;
         if (pinPathActive) return;
+        homeDiagRecord('trust', 'trust.onScrollPlay-play0', { timelineId: trustTimelineId }, {
+          bucket: 'trust',
+          field: 'onScrollPlay',
+        });
         trustTl?.play(0);
       },
     });
@@ -1134,6 +1204,7 @@ export function useHomeAnimations(
     void whenHomeLayoutReady(element).then(() => trustPinEngage?.refresh());
 
     cleanup = () => {
+      homeDiagRecord('trust', 'trust.useGSAP-cleanup', { timelineId: trustTimelineId });
       window.removeEventListener('rv-home-pin-ended', onPriorPinEnded);
       trustPinEngage?.kill();
       trustWheelPlay?.detach();

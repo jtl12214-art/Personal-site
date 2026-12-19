@@ -1,4 +1,10 @@
 import { gsap } from '@/hooks/useGsapScrollTrigger';
+import {
+  homeDiagRecord,
+  homeDiagRecordCommittedSegment,
+  homeDiagRecordWheelTimeRegression,
+  isHomeSceneDiagEnabled,
+} from './homeSceneDiagnostics';
 import type { createHomePinOrchestrator, HomePinSession } from './sectionScrollPin';
 
 type Orchestrator = ReturnType<typeof createHomePinOrchestrator>;
@@ -59,6 +65,7 @@ function segmentPlaybackEase(localProgress: number): number {
 }
 
 export function attachDisplayWheelPlay(options: SegmentWheelProgressOptions): { detach: () => void } {
+  const diagScene = options.sessionId === 'trust' ? 'trust' : 'display';
   let detached = false;
   let sessionEnded = false;
   let lastFrame = performance.now();
@@ -212,6 +219,24 @@ export function attachDisplayWheelPlay(options: SegmentWheelProgressOptions): { 
   const applyToTimeline = () => {
     const t = Math.min(totalDuration, Math.max(0, progress.value * totalDuration));
     if (Math.abs(t - lastAppliedTime) < 0.0002) return;
+    const prevT = lastAppliedTime;
+    if (
+      isHomeSceneDiagEnabled() &&
+      segmentAutoDwell !== null &&
+      prevT >= 0 &&
+      t < prevT - 0.02
+    ) {
+      homeDiagRecordWheelTimeRegression(diagScene, {
+        sessionId: options.sessionId,
+        fromSec: Number(prevT.toFixed(3)),
+        toSec: Number(t.toFixed(3)),
+        committedSegment,
+        progressValue: progress.value,
+        progressTarget: progress.target,
+        realtimeSegment,
+        stack: new Error().stack,
+      });
+    }
     lastAppliedTime = t;
     options.timeline.time(t, false);
   };
@@ -227,6 +252,11 @@ export function attachDisplayWheelPlay(options: SegmentWheelProgressOptions): { 
       return;
     }
     sessionEnded = true;
+    homeDiagRecord(diagScene, 'wheelPlay.tryCompleteSession', {
+      sessionId: options.sessionId,
+      lastAppliedTime,
+      completeAtTime: options.completeAtTime,
+    }, { bucket: 'wheelPlay', field: 'tryCompleteSession' });
     progress.value = progress.target = completeProgress;
     applyToTimeline();
     options.onSessionComplete();
@@ -236,6 +266,10 @@ export function attachDisplayWheelPlay(options: SegmentWheelProgressOptions): { 
   const detach = () => {
     if (detached) return;
     detached = true;
+    homeDiagRecord(diagScene, 'wheelPlay.detach', { sessionId: options.sessionId }, {
+      bucket: 'wheelPlay',
+      field: 'detach',
+    });
     logAuto('detach');
     clearDwellTimer();
     stopRealtimeSpan();
@@ -280,7 +314,9 @@ export function attachDisplayWheelPlay(options: SegmentWheelProgressOptions): { 
 
   const commitForwardForced = (): boolean => {
     if (committedSegment >= segmentEndTimes.length - 1) return false;
+    const from = committedSegment;
     committedSegment += 1;
+    homeDiagRecordCommittedSegment(options.sessionId, from, committedSegment, 'commitForwardForced');
     return true;
   };
 
@@ -288,7 +324,9 @@ export function attachDisplayWheelPlay(options: SegmentWheelProgressOptions): { 
     const played = playedSegmentIndex(progress.value * totalDuration, segmentEndTimes);
     const maxCommit = Math.min(segmentEndTimes.length - 1, played + 1);
     if (committedSegment >= maxCommit) return false;
+    const from = committedSegment;
     committedSegment += 1;
+    homeDiagRecordCommittedSegment(options.sessionId, from, committedSegment, 'commitForward');
     return true;
   };
 
@@ -356,6 +394,10 @@ export function attachDisplayWheelPlay(options: SegmentWheelProgressOptions): { 
     if (delta < 0) {
       event.preventDefault();
       if (progress.target <= 0.002 && progress.value <= 0.002 && committedSegment < 0) {
+        homeDiagRecord(diagScene, 'wheelPlay.onCancelled-wheel-up', {}, {
+          bucket: 'wheelPlay',
+          field: 'onCancelled',
+        });
         options.onCancelled?.();
         options.orchestrator.completeSession();
         detach();
@@ -363,7 +405,9 @@ export function attachDisplayWheelPlay(options: SegmentWheelProgressOptions): { 
       }
       const played = playedSegmentIndex(progress.value * totalDuration, segmentEndTimes);
       if (committedSegment > played) {
+        const from = committedSegment;
         committedSegment = Math.max(played, committedSegment - 1);
+        homeDiagRecordCommittedSegment(options.sessionId, from, committedSegment, 'wheel-reverse');
         segmentCompletionHandled = Math.min(segmentCompletionHandled, committedSegment - 1);
       }
       const ceiling = playbackCeilingProgress();
@@ -432,6 +476,17 @@ export function attachDisplayWheelPlay(options: SegmentWheelProgressOptions): { 
   };
 
   options.orchestrator.setSessionWheelHandler(handler);
+  homeDiagRecord(diagScene, 'wheelPlay.attach', {
+    sessionId: options.sessionId,
+    totalDuration,
+    completeAtTime: options.completeAtTime,
+    segmentEndTimes,
+    autoCommitFirstSegment: options.autoCommitFirstSegment,
+  }, {
+    bucket: diagScene === 'trust' ? 'trust' : 'display',
+    field: 'attachWheelPlay',
+  });
+  homeDiagRecord(diagScene, 'wheelPlay.attach-ticker', {}, { bucket: 'wheelPlay', field: 'attach' });
   options.timeline.pause();
   applyToTimeline();
   if (segmentAutoDwell !== null && options.autoCommitFirstSegment) {

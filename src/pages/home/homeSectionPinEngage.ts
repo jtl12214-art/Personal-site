@@ -1,5 +1,6 @@
 import { ScrollTrigger } from '@/hooks/useGsapScrollTrigger';
 import { SCROLL_ALIGN_TOLERANCE } from './homeSectionFrame';
+import { homeDiagRecord } from './homeSceneDiagnostics';
 import type { HomePinSession } from './sectionScrollPin';
 import type { createHomePinOrchestrator } from './sectionScrollPin';
 
@@ -32,6 +33,12 @@ export function registerScenePinEngage(options: {
   const pinMode = options.pinMode ?? 'align-only';
   const alignOvershootMax = options.alignOvershootMax ?? 48;
   const startLine = options.scrollTriggerStart ?? 'top 72%';
+  const diagScene =
+    options.sessionId === 'display'
+      ? 'display'
+      : options.sessionId === 'trust'
+        ? 'trust'
+        : 'lifestyle';
   let killed = false;
   let engaging = false;
   let pinnedOnce = false;
@@ -50,12 +57,20 @@ export function registerScenePinEngage(options: {
     }
 
     if (!options.supportsPin()) {
+      homeDiagRecord(diagScene, 'engage.onScrollPlay', { reason: 'supportsPin-false' }, {
+        bucket: 'engage',
+        field: 'onScrollPlay',
+      });
       options.onScrollPlay?.();
       return;
     }
 
     const target = options.getTargetScrollY();
     if (target === null) {
+      homeDiagRecord(diagScene, 'engage.onScrollPlay', { reason: 'target-null' }, {
+        bucket: 'engage',
+        field: 'onScrollPlay',
+      });
       options.onScrollPlay?.();
       return;
     }
@@ -71,7 +86,14 @@ export function registerScenePinEngage(options: {
         (pinMode === 'align-only' &&
           Math.abs(skew) > SCROLL_ALIGN_TOLERANCE &&
           Math.abs(skew) <= alignOvershootMax);
-      if (!mayCorrect) return;
+      if (!mayCorrect) {
+        homeDiagRecord(diagScene, 'engage.align-skip', { skew, target }, {
+          bucket: 'engage',
+          field: 'tryEngageSkipped',
+        });
+        return;
+      }
+      homeDiagRecord('pin', 'engage.scrollTo-align', { target, sessionId: options.sessionId });
       window.scrollTo(0, target);
       y = window.scrollY;
       aligned = Math.abs(y - target) <= SCROLL_ALIGN_TOLERANCE;
@@ -88,9 +110,29 @@ export function registerScenePinEngage(options: {
           options.orchestrator.isViewportFrozen()
         )
       ) {
+        homeDiagRecord(diagScene, 'engage.tryBegin-abort', {
+          began,
+          pinSession: options.orchestrator.getSession(),
+          frozen: options.orchestrator.isViewportFrozen(),
+        }, { bucket: 'engage', field: 'tryEngageSkipped' });
         return;
       }
+      if (!began) {
+        homeDiagRecord(diagScene, 'engage.onPinned-without-tryBegin', {
+          pinSession: options.orchestrator.getSession(),
+          frozen: options.orchestrator.isViewportFrozen(),
+          stack: new Error().stack,
+        });
+      }
       pinnedOnce = true;
+      homeDiagRecord(diagScene, 'engage.onPinned', { target, began, pinnedOnceBefore: false }, {
+        bucket: diagScene === 'display' ? 'display' : diagScene === 'trust' ? 'trust' : 'lifestyle',
+        field: 'onPinned',
+      });
+      homeDiagRecord(diagScene, 'engage.tryEngage-pin-success', { target, began }, {
+        bucket: 'engage',
+        field: 'tryEngagePinSuccess',
+      });
       options.onPinned(target);
     } finally {
       engaging = false;
@@ -122,10 +164,12 @@ export function registerScenePinEngage(options: {
       }
     },
     refresh: () => {
+      homeDiagRecord(diagScene, 'engage.handle.refresh', { sessionId: options.sessionId });
       ScrollTrigger.refresh();
     },
     retryEngage: () => {
       if (options.orchestrator.isViewportFrozen()) return;
+      homeDiagRecord(diagScene, 'engage.retryEngage', {}, { bucket: 'engage', field: 'retryEngage' });
       tryEngageWhenAligned();
     },
   };
