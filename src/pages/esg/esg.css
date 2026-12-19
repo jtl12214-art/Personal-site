@@ -813,11 +813,11 @@ html:has(.esg-page) {
 }
 
 .esg-environment .esg-action:nth-child(2) {
-  transition-delay: 0.48s;
+  transition-delay: 0.78s;
 }
 
 .esg-environment .esg-action:nth-child(3) {
-  transition-delay: 0.74s;
+  transition-delay: 1.34s;
 }
 
 .esg-environment.is-visible .esg-section-heading,
@@ -837,7 +837,7 @@ html:has(.esg-page) {
 
 .esg-social .esg-action {
   opacity: 0;
-  transition: opacity 1.05s cubic-bezier(0.22, 1, 0.36, 1) 0.18s;
+  transition: opacity 1.05s cubic-bezier(0.22, 1, 0.36, 1) 0.38s;
 }
 
 .esg-social.is-visible .esg-section-heading {

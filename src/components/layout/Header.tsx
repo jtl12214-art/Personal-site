@@ -38,8 +38,7 @@ export function Header({ theme }: HeaderProps) {
         </ul>
       </nav>
 
-      {/* 연결 대상 미확정: 링크/모달/기능 없음 */}
-      <button type="button" className="rv-header__cta">
+      <Link to={ROUTES.PARTNERSHIP} className="rv-header__cta">
         <span>사업 · 제휴문의</span>
         <svg
           className="rv-header__cta-arrow"
@@ -57,7 +56,7 @@ export function Header({ theme }: HeaderProps) {
             strokeLinejoin="round"
           />
         </svg>
-      </button>
+      </Link>
     </>
   );
 

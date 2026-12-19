@@ -5,6 +5,7 @@ import { Flow18Page } from '@/pages/flow18/Flow18Page';
 import { HomePage } from '@/pages/home/HomePage';
 import { NewsroomPage } from '@/pages/newsroom/NewsroomPage';
 import { Pivot27Page } from '@/pages/pivot27/Pivot27Page';
+import { PartnershipPage } from '@/pages/partnership/PartnershipPage';
 import { SupportPage } from '@/pages/support/SupportPage';
 import { RootLayout } from '@/components/layout/RootLayout';
 import { ROUTES } from '@/constants/routes';
@@ -21,6 +22,7 @@ export function AppRouter() {
           <Route path={ROUTES.ESG} element={<ESGPage />} />
           <Route path={ROUTES.NEWSROOM} element={<NewsroomPage />} />
           <Route path={ROUTES.SUPPORT} element={<SupportPage />} />
+          <Route path={ROUTES.PARTNERSHIP} element={<PartnershipPage />} />
           <Route path="*" element={<HomePage />} />
         </Route>
       </Routes>
