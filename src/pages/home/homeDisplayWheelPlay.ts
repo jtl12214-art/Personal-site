@@ -9,6 +9,15 @@ const MIN_VISUAL_COMPLETE_SEC = 5;
 const VALUE_LERP_TAU_MS = 340;
 const TIMELINE_PLAYBACK_RATE = 1.12;
 const SEGMENT_DONE_EPS_SEC = 0.035;
+const PROGRESS_COMPLETE_EPS = 0.008;
+
+function segmentAutoDebugEnabled(): boolean {
+  try {
+    return localStorage.getItem('rvSegmentAutoDebug') === '1';
+  } catch {
+    return false;
+  }
+}
 
 export type SegmentWheelProgressOptions = {
   orchestrator: Orchestrator;
@@ -18,6 +27,10 @@ export type SegmentWheelProgressOptions = {
   completeAtTime: number;
   /** 핀 직후 첫 구간 자동 커밋 (TRUST GROUP 01) */
   autoCommitFirstSegment?: boolean;
+  /** 구간 모션 완료 후 다음 구간까지 자동 대기(ms). SCENE 03·04 전용 */
+  segmentAutoDwellMs?: number;
+  /** 지정 세그먼트만 타임라인 선형 실시간 재생 (스크럽 ease 제외). DISPLAY GROUP 03 등 */
+  segmentRealtimeSpans?: Array<{ segmentIndex: number; fromSec: number; toSec: number }>;
   onSessionComplete: () => void;
   onCancelled?: () => void;
 };
@@ -51,6 +64,31 @@ export function attachDisplayWheelPlay(options: SegmentWheelProgressOptions): { 
   let lastFrame = performance.now();
   let lastAppliedTime = -1;
   let committedSegment = options.autoCommitFirstSegment ? 0 : -1;
+  let dwellTimerId: ReturnType<typeof window.setTimeout> | null = null;
+  let dwelling = false;
+  let skipDwellPending = false;
+  let segmentCompletionHandled = -1;
+  let segmentPlaybackBoostFrames = 0;
+  let realtimeSegment = -1;
+  let realtimeTween: gsap.core.Tween | null = null;
+  const segmentAutoDwell =
+    options.segmentAutoDwellMs !== undefined && options.segmentAutoDwellMs >= 0
+      ? options.segmentAutoDwellMs
+      : null;
+  const debugAuto = segmentAutoDebugEnabled();
+  const debugScene = options.sessionId;
+
+  const logAuto = (message: string, detail?: Record<string, unknown>) => {
+    if (!debugAuto) return;
+    const payload = {
+      scene: debugScene,
+      t: Math.round(performance.now()),
+      seg: committedSegment,
+      tl: Number(lastAppliedTime.toFixed(3)),
+      ...detail,
+    };
+    console.log(`[rv-segment-auto] ${message}`, payload);
+  };
 
   const totalDuration = Math.max(options.timeline.duration(), 0.001);
   const completeProgress = Math.min(1, options.completeAtTime / totalDuration);
@@ -78,6 +116,99 @@ export function attachDisplayWheelPlay(options: SegmentWheelProgressOptions): { 
     return Math.min(completeProgress, endSec / totalDuration);
   };
 
+  const segmentEndProgress = (segIndex: number) =>
+    Math.min(completeProgress, segmentEndTimes[segIndex] / totalDuration);
+
+  const isSegmentMotionComplete = (segIndex: number) => {
+    if (segIndex < 0) return false;
+    if (segmentAutoDwell !== null) {
+      return lastAppliedTime >= segmentEndTimes[segIndex] - SEGMENT_DONE_EPS_SEC;
+    }
+    const endProg = segmentEndProgress(segIndex);
+    return (
+      progress.value >= endProg - PROGRESS_COMPLETE_EPS &&
+      progress.target >= endProg - PROGRESS_COMPLETE_EPS
+    );
+  };
+
+  const snapProgressToCeiling = () => {
+    const ceiling = playbackCeilingProgress();
+    if (ceiling <= progress.target + 1e-6 && progress.value < ceiling - PROGRESS_COMPLETE_EPS) {
+      progress.value = ceiling;
+      applyToTimeline();
+    }
+  };
+
+  const clearDwellTimer = () => {
+    if (dwellTimerId !== null) {
+      window.clearTimeout(dwellTimerId);
+      dwellTimerId = null;
+    }
+  };
+
+  const stopRealtimeSpan = () => {
+    if (realtimeTween) {
+      realtimeTween.kill();
+      realtimeTween = null;
+    }
+    realtimeSegment = -1;
+  };
+
+  const startRealtimeSpan = (span: { segmentIndex: number; fromSec: number; toSec: number }) => {
+    stopRealtimeSpan();
+    const fromP = span.fromSec / totalDuration;
+    const toP = Math.min(completeProgress, span.toSec / totalDuration);
+    progress.value = progress.target = fromP;
+    applyToTimeline();
+    realtimeSegment = span.segmentIndex;
+    logAuto('realtime-span-start', { fromSec: span.fromSec, toSec: span.toSec });
+    const dur = Math.max(0.001, (span.toSec - span.fromSec) / TIMELINE_PLAYBACK_RATE);
+    realtimeTween = gsap.to(progress, {
+      value: toP,
+      duration: dur,
+      ease: 'none',
+      onUpdate: () => {
+        progress.target = progress.value;
+        applyToTimeline();
+      },
+      onComplete: () => {
+        realtimeTween = null;
+        realtimeSegment = -1;
+        progress.value = progress.target = toP;
+        applyToTimeline();
+        logAuto('realtime-span-end', { toSec: span.toSec });
+      },
+    });
+  };
+
+  const commitNextSegment = () => {
+    clearDwellTimer();
+    dwelling = false;
+    if (detached || sessionEnded) return;
+    if (committedSegment >= segmentEndTimes.length - 1) {
+      tryCompleteSession();
+      return;
+    }
+    const advanced = segmentAutoDwell !== null ? commitForwardForced() : commitForward();
+    if (advanced) {
+      const realtimeSpan = options.segmentRealtimeSpans?.find(
+        (span) => span.segmentIndex === committedSegment,
+      );
+      if (realtimeSpan) {
+        startRealtimeSpan(realtimeSpan);
+      } else {
+        segmentPlaybackBoostFrames = 3;
+      }
+      logAuto('segment-committed', {
+        from: committedSegment - 1,
+        to: committedSegment,
+        endSec: segmentEndTimes[committedSegment],
+      });
+    } else {
+      logAuto('segment-commit-failed', { atSec: lastAppliedTime });
+    }
+  };
+
   const applyToTimeline = () => {
     const t = Math.min(totalDuration, Math.max(0, progress.value * totalDuration));
     if (Math.abs(t - lastAppliedTime) < 0.0002) return;
@@ -87,7 +218,14 @@ export function attachDisplayWheelPlay(options: SegmentWheelProgressOptions): { 
 
   const tryCompleteSession = () => {
     if (sessionEnded) return;
-    if (progress.value < completeProgress - 0.012) return;
+    if (segmentAutoDwell !== null) {
+      snapProgressToCeiling();
+      if (lastAppliedTime < options.completeAtTime - SEGMENT_DONE_EPS_SEC) {
+        return;
+      }
+    } else if (progress.value < completeProgress - 0.012) {
+      return;
+    }
     sessionEnded = true;
     progress.value = progress.target = completeProgress;
     applyToTimeline();
@@ -98,8 +236,52 @@ export function attachDisplayWheelPlay(options: SegmentWheelProgressOptions): { 
   const detach = () => {
     if (detached) return;
     detached = true;
+    logAuto('detach');
+    clearDwellTimer();
+    stopRealtimeSpan();
+    dwelling = false;
+    skipDwellPending = false;
     gsap.ticker.remove(tick);
     options.orchestrator.setSessionWheelHandler(null);
+  };
+
+  const handleSegmentAutoAdvance = () => {
+    if (segmentAutoDwell === null || detached || sessionEnded || committedSegment < 0) return;
+    if (segmentCompletionHandled >= committedSegment) return;
+    if (!isSegmentMotionComplete(committedSegment)) return;
+
+    segmentCompletionHandled = committedSegment;
+    logAuto('motion-complete', { endSec: segmentEndTimes[committedSegment] });
+    const isLast = committedSegment >= segmentEndTimes.length - 1;
+    if (isLast) {
+      tryCompleteSession();
+      return;
+    }
+    if (skipDwellPending) {
+      skipDwellPending = false;
+      logAuto('dwell-skipped-pending');
+      commitNextSegment();
+      return;
+    }
+    dwelling = true;
+    clearDwellTimer();
+    logAuto('dwell-start', {
+      dwellMs: segmentAutoDwell,
+      endSec: segmentEndTimes[committedSegment],
+    });
+    dwellTimerId = window.setTimeout(() => {
+      dwellTimerId = null;
+      dwelling = false;
+      if (detached) return;
+      logAuto('dwell-end');
+      commitNextSegment();
+    }, segmentAutoDwell);
+  };
+
+  const commitForwardForced = (): boolean => {
+    if (committedSegment >= segmentEndTimes.length - 1) return false;
+    committedSegment += 1;
+    return true;
   };
 
   const commitForward = (): boolean => {
@@ -116,15 +298,31 @@ export function attachDisplayWheelPlay(options: SegmentWheelProgressOptions): { 
     if (detached) return;
 
     const ceiling = playbackCeilingProgress();
+    if (realtimeSegment === committedSegment) {
+      if (!sessionEnded) {
+        tryCompleteSession();
+        handleSegmentAutoAdvance();
+      }
+      return;
+    }
+
     if (committedSegment >= 0 && ceiling > progress.target + 1e-5) {
       const segStart = segmentStartProgress(committedSegment);
       const segEnd = segmentEndTimes[committedSegment] / totalDuration;
       const segLen = Math.max(segEnd - segStart, 0.001);
       const local = Math.min(1, Math.max(0, (progress.target - segStart) / segLen));
+      const easeFactor =
+        segmentAutoDwell !== null && segmentPlaybackBoostFrames > 0
+          ? 1
+          : segmentPlaybackEase(local);
+      if (segmentPlaybackBoostFrames > 0) {
+        segmentPlaybackBoostFrames -= 1;
+      }
       const playStep =
-        ((TIMELINE_PLAYBACK_RATE * elapsed) / 1000 / totalDuration) *
-        segmentPlaybackEase(local);
+        ((TIMELINE_PLAYBACK_RATE * elapsed) / 1000 / totalDuration) * easeFactor;
       progress.target = Math.min(ceiling, progress.target + playStep);
+    } else if (segmentAutoDwell !== null) {
+      snapProgressToCeiling();
     }
 
     const delta = progress.target - progress.value;
@@ -138,6 +336,7 @@ export function attachDisplayWheelPlay(options: SegmentWheelProgressOptions): { 
 
     if (!sessionEnded) {
       tryCompleteSession();
+      handleSegmentAutoAdvance();
     }
   };
 
@@ -165,9 +364,50 @@ export function attachDisplayWheelPlay(options: SegmentWheelProgressOptions): { 
       const played = playedSegmentIndex(progress.value * totalDuration, segmentEndTimes);
       if (committedSegment > played) {
         committedSegment = Math.max(played, committedSegment - 1);
+        segmentCompletionHandled = Math.min(segmentCompletionHandled, committedSegment - 1);
       }
       const ceiling = playbackCeilingProgress();
       progress.target = Math.max(ceiling, progress.target - WHEEL_RESPONSIVENESS * 0.5);
+      return;
+    }
+
+    if (progress.value >= completeProgress - 0.012 && !sessionEnded) {
+      tryCompleteSession();
+      return;
+    }
+
+    if (segmentAutoDwell !== null) {
+      event.preventDefault();
+
+      if (progress.target >= completeProgress - 0.002) {
+        tryCompleteSession();
+        return;
+      }
+
+      if (dwelling || dwellTimerId !== null) {
+        clearDwellTimer();
+        dwelling = false;
+        commitNextSegment();
+        return;
+      }
+
+      if (
+        committedSegment >= 0 &&
+        isSegmentMotionComplete(committedSegment) &&
+        committedSegment < segmentEndTimes.length - 1
+      ) {
+        segmentCompletionHandled = committedSegment;
+        commitNextSegment();
+        return;
+      }
+
+      if (committedSegment >= 0 && !isSegmentMotionComplete(committedSegment)) {
+        if (!skipDwellPending) {
+          skipDwellPending = true;
+        }
+        return;
+      }
+
       return;
     }
 
@@ -194,6 +434,14 @@ export function attachDisplayWheelPlay(options: SegmentWheelProgressOptions): { 
   options.orchestrator.setSessionWheelHandler(handler);
   options.timeline.pause();
   applyToTimeline();
+  if (segmentAutoDwell !== null && options.autoCommitFirstSegment) {
+    logAuto('attach', {
+      dwellMs: segmentAutoDwell,
+      segmentEnds: segmentEndTimes,
+      completeAt: options.completeAtTime,
+      totalDur: totalDuration,
+    });
+  }
 
   return { detach };
 }

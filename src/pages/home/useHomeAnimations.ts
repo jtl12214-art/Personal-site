@@ -63,6 +63,7 @@ export function useHomeAnimations(
   displayScope?: RefObject<HTMLElement | null>,
   trustScope?: RefObject<HTMLElement | null>,
   newsroomScope?: RefObject<HTMLElement | null>,
+  exploreScope?: RefObject<HTMLElement | null>,
 ) {
   const [activeSlideIndex, setActiveSlideIndex] = useState(0);
   const [isAnimating, setIsAnimating] = useState(false);
@@ -106,6 +107,9 @@ export function useHomeAnimations(
     const gaugeFill: number[] = visuals.map(() => 0);
     const lastSlideIndex = visuals.length - 1;
     let pendingTransition: number | undefined;
+    /** While crossfade runs, dwell + wheel apply to this slide (current updates on finish). */
+    let dwellSlideIndex: number | null = null;
+    let pendingHeroComplete = false;
     let transition: gsap.core.Timeline | undefined;
     let ambient: gsap.core.Timeline | undefined;
     let settleTransition: (() => void) | undefined;
@@ -131,11 +135,30 @@ export function useHomeAnimations(
         locked &&
         !heroInitialCycleComplete &&
         started &&
-        !busy &&
         !disposed &&
         !heroAutoplayPaused &&
         !media.matches
       );
+    }
+
+    function activeDwellGaugeIndex() {
+      return dwellSlideIndex ?? current;
+    }
+
+    function advanceInitialCycleDwell(elapsed: number) {
+      const dwellStep = elapsed / (HERO_MOTION.autoDwellS * 1000);
+      dwellAutoProgress = Math.min(1, dwellAutoProgress + dwellStep);
+      const target = dwellCombinedTarget();
+      const smoothT = 1 - 0.5 ** (elapsed / HERO_MOTION.wheelDwellSmoothHalfLifeMs);
+      const gap = target - slideDwellProgress;
+      if (Math.abs(gap) > 1e-5) {
+        const chase =
+          gap > 0
+            ? Math.min(1, smoothT * HERO_MOTION.wheelDwellChaseMultiplier)
+            : smoothT;
+        slideDwellProgress += gap * chase;
+      }
+      slideDwellProgress = Math.min(1, Math.max(slideDwellProgress, dwellAutoProgress));
     }
 
     function wheelPixelsToDwellProgress(deltaPx: number) {
@@ -162,9 +185,10 @@ export function useHomeAnimations(
     }
 
     function renderProgress() {
+      const gaugeIndex = activeDwellGaugeIndex();
       gauges.forEach((gauge, index) => {
         let fill = gaugeFill[index] ?? 0;
-        if (index === current) {
+        if (index === gaugeIndex) {
           fill = Math.max(fill, slideDwellProgress);
         }
         gauge.style.setProperty('--hero-progress', String(Math.min(1, fill)));
@@ -244,6 +268,19 @@ export function useHomeAnimations(
             Math.min(MAX_WHEEL_PIXELS_PER_EVENT, raw),
           );
           if (delta > 0) addWheelDwellProgress(delta);
+          if (
+            delta > 0 &&
+            !heroInitialCycleComplete &&
+            current >= lastSlideIndex &&
+            dwellCombinedTarget() >= 1 - 1e-4
+          ) {
+            completeHeroInitialCycle();
+            slideDwellProgress = 0;
+            queueMicrotask(() => {
+              if (!disposed) play(0);
+            });
+            return;
+          }
           if (!scrollShortViewport(delta)) {
             applyInput(delta);
           }
@@ -302,6 +339,7 @@ export function useHomeAnimations(
       locked = false;
       detachHeroInputLock();
       delete hero.dataset.scrollLocked;
+      inner.scrollTop = 0;
       for (const [style, property, value, priority] of savedStyles.splice(0).reverse()) {
         if (value) style.setProperty(property, value, priority);
         else style.removeProperty(property);
@@ -313,11 +351,20 @@ export function useHomeAnimations(
       transition?.kill();
       ambient?.kill();
       const previous = current;
-      if (!initial && index === 0 && previous === visuals.length - 1) {
+      const wrapToFirstSlide = !initial && index === 0 && previous === lastSlideIndex;
+      if (wrapToFirstSlide) {
         resetAllGauges();
       }
       busy = true;
       setIsAnimating(true);
+      if (!initial) {
+        if (!wrapToFirstSlide) {
+          gaugeFill[previous] = 1;
+        }
+        resetDwellWheelState();
+        dwellSlideIndex = index;
+        lastFrame = performance.now();
+      }
       gsap.set(visuals, { zIndex: 0 });
       gsap.set(visuals[index], { zIndex: 1 });
       const lines = copies[index].querySelectorAll('.home-hero__line-motion');
@@ -330,11 +377,20 @@ export function useHomeAnimations(
         gsap.set(copies.filter((_, i) => i !== index), { autoAlpha: 0 });
         current = index;
         setActiveSlideIndex(index);
-        resetDwellWheelState();
-        lastFrame = performance.now();
+        dwellSlideIndex = null;
         settleTransition = undefined;
         busy = false;
         setIsAnimating(false);
+        if (pendingHeroComplete) {
+          pendingHeroComplete = false;
+          completeHeroInitialCycle();
+          slideDwellProgress = 0;
+          resetDwellWheelState();
+          queueMicrotask(() => {
+            if (!disposed) play(0);
+          });
+          return;
+        }
         if (pendingTransition !== undefined) {
           const target = pendingTransition;
           pendingTransition = undefined;
@@ -343,6 +399,7 @@ export function useHomeAnimations(
             return;
           }
         }
+        lastFrame = performance.now();
         renderProgress();
       });
       settleTransition = finish;
@@ -437,7 +494,28 @@ export function useHomeAnimations(
       lastFrame = now;
       if (disposed || document.hidden || !started) return;
 
-      if (busy) return;
+      if (busy) {
+        if (
+          dwellSlideIndex !== null &&
+          !heroInitialCycleComplete &&
+          locked &&
+          !heroAutoplayPaused &&
+          !media.matches
+        ) {
+          advanceInitialCycleDwell(elapsed);
+          const dwellIndex = dwellSlideIndex;
+          if (dwellCombinedTarget() >= 1 - 1e-4) {
+            gaugeFill[dwellIndex] = 1;
+            if (dwellIndex >= lastSlideIndex) {
+              pendingHeroComplete = true;
+            } else {
+              pendingTransition = dwellIndex + 1;
+            }
+          }
+        }
+        renderProgress();
+        return;
+      }
 
       const pinBlocksAutoplay = !heroInitialCycleComplete && !locked;
       if (pinBlocksAutoplay || heroAutoplayPaused) {
@@ -455,30 +533,21 @@ export function useHomeAnimations(
       if (heroInitialCycleComplete) {
         slideDwellProgress += dwellStep;
       } else {
-        dwellAutoProgress = Math.min(1, dwellAutoProgress + dwellStep);
-        const target = dwellCombinedTarget();
-        const smoothT = 1 - 0.5 ** (elapsed / HERO_MOTION.wheelDwellSmoothHalfLifeMs);
-        const gap = target - slideDwellProgress;
-        if (Math.abs(gap) > 1e-5) {
-          const chase =
-            gap > 0
-              ? Math.min(1, smoothT * HERO_MOTION.wheelDwellChaseMultiplier)
-              : smoothT;
-          slideDwellProgress += gap * chase;
-        }
-        slideDwellProgress = Math.min(1, Math.max(slideDwellProgress, dwellAutoProgress));
+        advanceInitialCycleDwell(elapsed);
       }
 
-      const dwellComplete =
-        heroInitialCycleComplete
-          ? slideDwellProgress >= 1 - 1e-4
-          : dwellCombinedTarget() >= 1 - 1e-4 && slideDwellProgress >= 0.92;
+      const targetReady = dwellCombinedTarget() >= 1 - 1e-4;
+      const dwellComplete = heroInitialCycleComplete
+        ? slideDwellProgress >= 1 - 1e-4
+        : targetReady;
       if (dwellComplete) {
         gaugeFill[current] = 1;
         if (!heroInitialCycleComplete && current >= lastSlideIndex) {
           completeHeroInitialCycle();
           slideDwellProgress = 0;
-          play(0);
+          queueMicrotask(() => {
+            if (!disposed) play(0);
+          });
           return;
         }
         const next = (current + 1) % visuals.length;
@@ -578,7 +647,9 @@ export function useHomeAnimations(
         orchestrator: homePin,
         cards,
         onAllCardsShown: finishLifestyle,
+        revealFirstCardOnAttach: true,
         onCancelled: () => {
+          lifestyleWheelSteps?.detach();
           lifestyleWheelSteps = undefined;
         },
       });
@@ -614,6 +685,7 @@ export function useHomeAnimations(
     cleanup = () => {
       lifestylePinEngage?.kill();
       lifestyleWheelSteps?.detach();
+      lifestyleWheelSteps = undefined;
       homePin.endIfSession('lifestyle');
     };
     } catch (error) {
@@ -638,10 +710,15 @@ export function useHomeAnimations(
     const specMotions = gsap.utils.toArray<HTMLElement>('.home-display__spec-card .home-display__motion', element);
     const batteryMotion = element.querySelector<HTMLElement>('.home-display__battery .home-display__motion');
     const batteryGlow = element.querySelector<HTMLElement>('.home-display__battery-glow');
+    const productBlock = element.querySelector<HTMLElement>('.home-display__product');
+    const storyCard = element.querySelector<HTMLElement>('.home-display__story-card');
+    const specCardShells = gsap.utils.toArray<HTMLElement>('.home-display__spec-card', element);
+    const batteryBlock = element.querySelector<HTMLElement>('.home-display__battery');
 
     if (
       !wideReveal || !wideImg || !sweep || !wideCopyMotion ||
-      !productMotion || !storyMotion || !batteryMotion || !batteryGlow
+      !productMotion || !storyMotion || !batteryMotion || !batteryGlow ||
+      !productBlock || !storyCard || !batteryBlock
     ) {
       return;
     }
@@ -649,11 +726,15 @@ export function useHomeAnimations(
     const copyLines = wideCopyMotion.querySelectorAll<HTMLElement>('.home-display__wide-title, .home-display__wide-desc');
 
     const motionTargets = [productMotion, storyMotion, ...specMotions, batteryMotion];
+    const bottomShellsGroup2: HTMLElement[] = [productBlock, storyCard];
+    const bottomShellsGroup3: HTMLElement[] = [...specCardShells, batteryBlock];
+    const bottomShells = [...bottomShellsGroup2, ...bottomShellsGroup3];
 
     if (media.matches) {
-      gsap.set([wideReveal, wideImg, sweep, wideCopyMotion, copyLines, ...motionTargets, batteryGlow], {
-        clearProps: 'all',
-      });
+      gsap.set(
+        [wideReveal, wideImg, sweep, wideCopyMotion, copyLines, ...motionTargets, ...bottomShells, batteryGlow],
+        { clearProps: 'all' },
+      );
       return;
     }
 
@@ -666,6 +747,7 @@ export function useHomeAnimations(
     gsap.set(sweep, { xPercent: -120, opacity: 0 });
     gsap.set(copyLines, { opacity: 0, y: 20 });
     gsap.set(motionTargets, { opacity: 0, y: 24 });
+    gsap.set(bottomShells, { autoAlpha: 0 });
     gsap.set(batteryGlow, { opacity: 0 });
 
     const revealDur = 1.12;
@@ -682,7 +764,15 @@ export function useHomeAnimations(
     let displayWheelPlay: ReturnType<typeof attachDisplayWheelPlay> | undefined;
     let displayPinEngage: ReturnType<typeof registerScenePinEngage> | undefined;
 
-    const motionLayerTargets = [wideReveal, wideImg, sweep, ...copyLines, ...motionTargets, batteryGlow];
+    const motionLayerTargets = [
+      wideReveal,
+      wideImg,
+      sweep,
+      ...copyLines,
+      ...motionTargets,
+      ...bottomShells,
+      batteryGlow,
+    ];
 
     const finishDisplay = () => {
       if (displayComplete) return;
@@ -717,8 +807,14 @@ export function useHomeAnimations(
         { opacity: 1, y: 0, duration: copyDur, stagger: copyStagger, ease: 'power3.out' },
         copyAt,
       )
+      .to(bottomShellsGroup2, { autoAlpha: 1, duration: bottomDur, ease: 'power3.out' }, group2Start)
       .to(productMotion, { opacity: 1, y: 0, duration: bottomDur, ease: 'power3.out' }, group2Start)
       .to(storyMotion, { opacity: 1, y: 0, duration: bottomDur, ease: 'power3.out' }, group2Start)
+      .to(
+        bottomShellsGroup3,
+        { autoAlpha: 1, duration: bottomDur, ease: 'power3.out' },
+        group2Start + bottomDur,
+      )
       .to(
         specMotions,
         { opacity: 1, y: 0, duration: bottomDur, ease: 'power3.out' },
@@ -749,11 +845,12 @@ export function useHomeAnimations(
       copyAt + copyDur + copyStagger * (copyLineCount - 1),
       sweepAt + sweepDur,
     );
-    const group2End = group2Start + bottomDur;
+    /** GROUP 02 모션 종료(product/story). GROUP 03 트윈은 동일 시각에 시작하므로 세그먼트 경계를 분리한다. */
+    const group2MotionEnd = group2Start + bottomDur;
     const group3End = group3Start + bottomDur;
     /** 필수 콘텐츠 완료 = GROUP 03 등장 종료 (펄스는 잠금 해제 후 별도 재생) */
     const completeAtTime = group3End;
-    const segmentEndTimes = [group1End, group2End, group3End];
+    const segmentEndTimes = [group1End, group2MotionEnd, group3End];
 
     const warmDisplayMotionLayers = () => {
       gsap.set(motionLayerTargets, { willChange: 'transform, opacity' });
@@ -780,6 +877,11 @@ export function useHomeAnimations(
             timeline: displayTl,
             segmentEndTimes,
             completeAtTime,
+            autoCommitFirstSegment: true,
+            segmentAutoDwellMs: 1000,
+            segmentRealtimeSpans: [
+              { segmentIndex: 2, fromSec: group2MotionEnd, toSec: group3End },
+            ],
             onSessionComplete: () => finishDisplay(),
             onCancelled: () => {
               displayWheelPlay = undefined;
@@ -987,6 +1089,7 @@ export function useHomeAnimations(
             segmentEndTimes,
             completeAtTime,
             autoCommitFirstSegment: true,
+            segmentAutoDwellMs: 800,
             onSessionComplete: () => finishTrust(),
             onCancelled: () => {
               trustWheelPlay = undefined;
@@ -1202,6 +1305,95 @@ export function useHomeAnimations(
     }
     return () => cleanup?.();
   }, newsroomScope ? { scope: newsroomScope } : {});
+
+  // SCENE 06 — EXPLORE RV (일반 스크롤, 하단 링크 1회 동시 등장)
+  useGSAP((_context, contextSafe) => {
+    let cleanup: (() => void) | undefined;
+    try {
+    const element = exploreScope?.current;
+    if (!element || !contextSafe) return;
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const links = element.querySelector<HTMLElement>('.home-explore__links');
+    const items = gsap.utils.toArray<HTMLElement>('.home-explore__item', element);
+    if (!links || items.length === 0) return;
+
+    if (media.matches) {
+      gsap.set(items, { clearProps: 'all' });
+      return;
+    }
+
+    gsap.set(items, { autoAlpha: 0, y: 16 });
+
+    const linksTl = gsap.timeline({
+      paused: true,
+      onComplete: () => {
+        gsap.set(items, { clearProps: 'transform' });
+      },
+    });
+    linksTl.to(items, {
+      autoAlpha: 1,
+      y: 0,
+      duration: 0.6,
+      ease: 'power2.out',
+    });
+
+    let linksPlayed = false;
+
+    const playLinks = () => {
+      if (linksPlayed) return;
+      linksPlayed = true;
+      linksTl.play(0);
+    };
+
+    /** 일반 스크롤 진입 — NEWSROOM 감상 중 조기 실행 방지용 */
+    const LINKS_ENTER_START = 'top 70%';
+    /** 문서 최하단 근처에서만 사용 (top 70%에 도달하지 못한 짧은 뷰포트 대비) */
+    const BOTTOM_SCROLL_REVEAL_GAP_PX = 40;
+
+    const isAtDocumentScrollEnd = () => {
+      const max = ScrollTrigger.maxScroll(window);
+      if (max <= 8) return true;
+      return max - window.scrollY <= BOTTOM_SCROLL_REVEAL_GAP_PX;
+    };
+
+    const tryRevealAtScrollEnd = () => {
+      if (linksPlayed || !isAtDocumentScrollEnd()) return;
+      const rect = links.getBoundingClientRect();
+      if (rect.bottom <= 0 || rect.top >= window.innerHeight) return;
+      playLinks();
+    };
+
+    const linksSt = ScrollTrigger.create({
+      trigger: links,
+      start: LINKS_ENTER_START,
+      once: true,
+      onEnter: playLinks,
+    });
+
+    const scrollEndSt = ScrollTrigger.create({
+      start: 0,
+      end: 'max',
+      onUpdate: tryRevealAtScrollEnd,
+    });
+
+    const onRefresh = () => tryRevealAtScrollEnd();
+    ScrollTrigger.addEventListener('refresh', onRefresh);
+
+    cleanup = () => {
+      ScrollTrigger.removeEventListener('refresh', onRefresh);
+      scrollEndSt.kill();
+      linksSt.kill();
+      linksTl.kill();
+    };
+    } catch (error) {
+      logHomeSceneInitError('SCENE 06', error);
+      const el = exploreScope?.current;
+      if (el) {
+        gsap.set(gsap.utils.toArray<HTMLElement>('.home-explore__item', el), { clearProps: 'all' });
+      }
+    }
+    return () => cleanup?.();
+  }, exploreScope ? { scope: exploreScope } : {});
 
   return { activeSlideIndex, isAnimating, selectSlide: (index: number) => requestSlide.current(index) };
 }

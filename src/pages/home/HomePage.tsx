@@ -47,12 +47,14 @@ function HomePageContent() {
   const displayRef = useRef<HTMLElement>(null);
   const trustRef = useRef<HTMLElement>(null);
   const newsroomRef = useRef<HTMLElement>(null);
+  const exploreRef = useRef<HTMLElement>(null);
   const { activeSlideIndex, isAnimating, selectSlide } = useHomeAnimations(
     heroRef,
     lifestyleRef,
     displayRef,
     trustRef,
     newsroomRef,
+    exploreRef,
   );
 
   return (
@@ -341,7 +343,7 @@ function HomePageContent() {
       </section>
 
       {/* SECTION 06 — EXPLORE RV */}
-      <section className="home-explore" aria-labelledby="home-explore-title">
+      <section ref={exploreRef} className="home-explore" aria-labelledby="home-explore-title">
         <div className="home-container">
           <div className="home-explore__head">
             <span className="home-explore__eyebrow">EXPLORE RV</span>

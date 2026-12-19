@@ -114,17 +114,15 @@ export function createHomePinOrchestrator(heroSelector = '.home-hero') {
   let sessionWheelHandler: ((event: WheelEvent) => void) | null = null;
 
   function onWheel(event: WheelEvent) {
-    if (heroLocked()) return;
     if (viewportFrozen && session !== null) {
       sessionWheelHandler?.(event);
       event.preventDefault();
       return;
     }
+    if (heroLocked()) return;
     if (sessionWheelHandler) {
       sessionWheelHandler(event);
-      return;
     }
-    event.preventDefault();
   }
 
   function setSessionWheelHandler(handler: ((event: WheelEvent) => void) | null) {
