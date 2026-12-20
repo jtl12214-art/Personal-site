@@ -48,7 +48,7 @@ function HomePageContent() {
   const trustRef = useRef<HTMLElement>(null);
   const newsroomRef = useRef<HTMLElement>(null);
   const exploreRef = useRef<HTMLElement>(null);
-  const { activeSlideIndex, isAnimating, selectSlide } = useHomeAnimations(
+  const { activeSlideIndex, selectSlide } = useHomeAnimations(
     heroRef,
     lifestyleRef,
     displayRef,
@@ -76,7 +76,6 @@ function HomePageContent() {
           type="button"
           className="home-hero__arrow home-hero__arrow--prev"
           aria-label="이전 슬라이드"
-          aria-disabled={isAnimating}
           onClick={() => selectSlide((activeSlideIndex - 1 + HERO_SLIDES.length) % HERO_SLIDES.length)}
         >
           <HeroArrowIcon direction="prev" />
@@ -86,7 +85,6 @@ function HomePageContent() {
           type="button"
           className="home-hero__arrow home-hero__arrow--next"
           aria-label="다음 슬라이드"
-          aria-disabled={isAnimating}
           onClick={() => selectSlide((activeSlideIndex + 1) % HERO_SLIDES.length)}
         >
           <HeroArrowIcon direction="next" />
@@ -116,7 +114,6 @@ function HomePageContent() {
                   role="tab"
                   id={`hero-tab-${index}`}
                   aria-controls={`hero-panel-${index}`}
-                  aria-disabled={isAnimating}
                   aria-selected={index === activeSlideIndex}
                   aria-label={`슬라이드 ${index + 1}`}
                   className={`home-hero__indicator${index === activeSlideIndex ? ' is-active' : ''}`}

@@ -174,7 +174,14 @@ export function Flow18Page() {
           일상이 달라지다.
         </h1>
         <p className="flow18-hero__description">
-          가볍게 들고 이동하고, 원하는 공간에 놓아 즐기는 18형 스마트 디스플레이.
+          <span className="rv-text--desktop-tablet-only">
+            가볍게 들고 이동하고, 원하는 공간에 놓아 즐기는 18형 스마트 디스플레이.
+          </span>
+          <span className="rv-text--mobile-only">
+            가볍게 들고 이동하고, 원하는 공간에 놓아 즐기는
+            <br />
+            18형 스마트 디스플레이
+          </span>
         </p>
 
         <div className="flow18-hero__actions" aria-label="FLOW 18 안내">
@@ -224,11 +231,29 @@ export function Flow18Page() {
             <div className="flow18-overview__details">
               <article className="flow18-overview__detail">
                 <h3>가볍게 들고, 자유롭게 이동</h3>
-                <p>2.8kg의 무게와 손에 잡히는 가죽 스트랩으로 원하는 공간까지 편리하게 이동할 수 있습니다.</p>
+                <p>
+                  <span className="rv-text--desktop-tablet-only">
+                    2.8kg의 무게와 손에 잡히는 가죽 스트랩으로 원하는 공간까지 편리하게 이동할 수 있습니다.
+                  </span>
+                  <span className="rv-text--mobile-only">
+                    2.8kg의 무게와 손에 잡히는 가죽 스트랩으로 원하는 공간까지
+                    <br />
+                    편리하게 이동할 수 있습니다.
+                  </span>
+                </p>
               </article>
               <article className="flow18-overview__detail">
                 <h3>놓는 곳이 곧 나만의 공간</h3>
-                <p>거실부터 카페, 여행지까지. 원하는 장소에 세워 나만의 화면을 즐길 수 있습니다.</p>
+                <p>
+                  <span className="rv-text--desktop-tablet-only">
+                    거실부터 카페, 여행지까지. 원하는 장소에 세워 나만의 화면을 즐길 수 있습니다.
+                  </span>
+                  <span className="rv-text--mobile-only">
+                    거실부터 카페, 여행지까지. 원하는 장소에 세워
+                    <br />
+                    나만의 화면을 즐길 수 있습니다.
+                  </span>
+                </p>
               </article>
             </div>
           </div>
@@ -258,7 +283,20 @@ export function Flow18Page() {
                   <span className="flow18-structure__item-number">{index + 1}.</span>
                   <div>
                     <h3>{item.title}</h3>
-                    <p>{item.description}</p>
+                    <p>
+                      {index === 1 ? (
+                        <>
+                          <span className="rv-text--desktop-tablet-only">{item.description}</span>
+                          <span className="rv-text--mobile-only">
+                            일체형 후면 거치대로 별도 스탠드 없이 세워
+                            <br />
+                            사용할 수 있습니다.
+                          </span>
+                        </>
+                      ) : (
+                        item.description
+                      )}
+                    </p>
                   </div>
                 </article>
               ))}
@@ -291,7 +329,15 @@ export function Flow18Page() {
             조작은 더 직관적으로.
           </h2>
           <p className="flow18-features__description">
-            터치와 스마트 리모컨으로 콘텐츠를 간편하게 즐기고, 내장 배터리로 원하는 공간에서 자유롭게 사용하세요.
+            <span className="rv-text--desktop-tablet-only">
+              터치와 스마트 리모컨으로 콘텐츠를 간편하게 즐기고, 내장 배터리로 원하는 공간에서 자유롭게
+              사용하세요.
+            </span>
+            <span className="rv-text--mobile-only">
+              터치와 스마트 리모컨으로 콘텐츠를 간편하게 즐기고,
+              <br />
+              내장 배터리로 원하는 공간에서 자유롭게 사용하세요.
+            </span>
           </p>
 
           <div className="flow18-features__grid">
@@ -342,9 +388,16 @@ export function Flow18Page() {
               사용 방식은 더 다양하게.
             </h2>
             <p className="flow18-kit__description">
-              기본 제공 구성부터 다양한 거치 방식까지,
-              <br />
-              사용 환경에 맞춰 FLOW 18을 활용할 수 있습니다.
+              <span className="rv-text--desktop-tablet-only">
+                기본 제공 구성부터 다양한 거치 방식까지,
+                <br />
+                사용 환경에 맞춰 FLOW 18을 활용할 수 있습니다.
+              </span>
+              <span className="rv-text--mobile-only">
+                기본 제공 구성부터 다양한 거치 방식까지,
+                <br />
+                사용환경에 맞춰 FLOW 18을 활용할 수 있습니다.
+              </span>
             </p>
 
             <div className="flow18-kit__lists">
@@ -353,7 +406,14 @@ export function Flow18Page() {
                 <ul>
                   <li>FLOW 18 본체</li>
                   <li>스마트 리모컨</li>
-                  <li>본체 장착 가죽 스트랩 및 여분 스트랩</li>
+                  <li>
+                    <span className="rv-text--desktop-tablet-only">본체 장착 가죽 스트랩 및 여분 스트랩</span>
+                    <span className="rv-text--mobile-only">
+                      본체 장착 가죽 스트랩 및
+                      <br />
+                      여분 스트랩
+                    </span>
+                  </li>
                   <li>본체 일체형 기본 후면 거치대</li>
                 </ul>
               </div>

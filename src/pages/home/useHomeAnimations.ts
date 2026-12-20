@@ -16,6 +16,17 @@ import {
   whenHomeLayoutReady,
   type HomePinSession,
 } from './sectionScrollPin';
+import {
+  isHomeMobileLightExperience,
+  supportsHomeHeroTouchSwipe,
+  supportsHomePcRichInteraction,
+} from './homeAnimationPolicy';
+import { attachHeroTouchSwipe } from './homeHeroSwipe';
+import {
+  prepareMobileHeroLayerStyles,
+  runMobileHeroCrossfade,
+  snapMobileHeroLayers,
+} from './homeMobileHeroCrossfade';
 
 // Hero gauge fill: `currentSlideIndex + dwellProgress` (0…1 per slide).
 export const WHEEL_PIXELS_PER_SLIDE = 1200;
@@ -25,6 +36,10 @@ export const MAX_WHEEL_PIXELS_PER_EVENT = 360;
 export function heroGaugeProgress(progressValue: number, index: number): number {
   return Math.max(0, Math.min(1, progressValue - index));
 }
+
+/** 모바일 HERO 자동 순환 — 슬라이드 체류 시간(전환 0.3s 제외) */
+export const MOBILE_HERO_DWELL_S = 5;
+export const MOBILE_HERO_FADE_S = 0.3;
 
 export const HERO_MOTION = {
   autoDwellS: 4.5,
@@ -104,7 +119,182 @@ export function useHomeAnimations(
     const gauges = gsap.utils.toArray<HTMLElement>('.home-hero__progress', hero);
     const inner = hero.querySelector<HTMLElement>('.home-hero__inner')!;
     const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const heroDocumentScrollLockEnabled = () => supportsHomePcRichInteraction();
     const events = new AbortController();
+
+    if (isHomeMobileLightExperience()) {
+      lifestyleSceneCompleteRef.current = true;
+      displaySceneCompleteRef.current = true;
+      let mobileCurrent = 0;
+      let mobileBusy = false;
+      let mobileDisposed = false;
+      let cancelMobileCrossfade: (() => void) | null = null;
+      let mobileTarget: number | null = null;
+      let autoplayTimer: ReturnType<typeof setTimeout> | null = null;
+      let autoplayPageHidden = false;
+      let autoplayHeroInView = true;
+
+      const syncAutoplaySuspended = () => {
+        if (autoplayPageHidden || !autoplayHeroInView) clearAutoplayTimer();
+        else scheduleAutoplay();
+      };
+      const mobileNavIndex = () => (mobileTarget ?? mobileCurrent);
+
+      homeDiagRecord('hero', 'mobile.init', {
+        reducedMotion: media.matches,
+        transitionEngine: media.matches ? 'instant' : 'css-opacity',
+        innerWidth: window.innerWidth,
+      });
+
+      const clearAutoplayTimer = () => {
+        if (autoplayTimer !== null) {
+          clearTimeout(autoplayTimer);
+          autoplayTimer = null;
+        }
+      };
+
+      const scheduleAutoplay = () => {
+        clearAutoplayTimer();
+        if (mobileDisposed || mobileBusy || autoplayPageHidden || !autoplayHeroInView) {
+          return;
+        }
+        autoplayTimer = setTimeout(() => {
+          autoplayTimer = null;
+          if (mobileDisposed || mobileBusy || autoplayPageHidden || !autoplayHeroInView) {
+            return;
+          }
+          const next = (mobileNavIndex() + 1) % visuals.length;
+          goMobileSlide(next);
+        }, MOBILE_HERO_DWELL_S * 1000);
+      };
+
+      if (!media.matches) {
+        hero.classList.add('home-hero--slide-motion');
+      }
+      prepareMobileHeroLayerStyles(visuals, copies);
+      snapMobileHeroLayers(visuals, copies, 0);
+      gsap.set(hero.querySelectorAll('.home-hero__line-motion'), { clearProps: 'all' });
+      gsap.set(hero.querySelectorAll('.home-hero__glow, .home-hero__ripples span'), {
+        opacity: 0,
+        visibility: 'hidden',
+      });
+
+      const finishMobileSlide = (index: number) => {
+        cancelMobileCrossfade?.();
+        cancelMobileCrossfade = null;
+        snapMobileHeroLayers(visuals, copies, index);
+        mobileCurrent = index;
+        mobileTarget = null;
+        setActiveSlideIndex(index);
+        mobileBusy = false;
+        setIsAnimating(false);
+        scheduleAutoplay();
+      };
+
+      const beginMobileCrossfade = (index: number) => {
+        const prev = mobileCurrent;
+        mobileTarget = index;
+        mobileBusy = true;
+        setIsAnimating(true);
+        setActiveSlideIndex(index);
+        clearAutoplayTimer();
+
+        cancelMobileCrossfade?.();
+        cancelMobileCrossfade = null;
+        snapMobileHeroLayers(visuals, copies, prev);
+
+        if (media.matches) {
+          homeDiagRecord('hero', 'mobile.transition', {
+            mode: 'instant',
+            engine: 'accessibility',
+            from: prev,
+            to: index,
+          });
+          finishMobileSlide(index);
+          return;
+        }
+
+        homeDiagRecord('hero', 'mobile.transition', {
+          mode: 'fade',
+          engine: 'css-opacity',
+          from: prev,
+          to: index,
+        });
+
+        cancelMobileCrossfade = runMobileHeroCrossfade({
+          hero,
+          visuals,
+          copies,
+          from: prev,
+          to: index,
+          onComplete: () => {
+            cancelMobileCrossfade = null;
+            if (!mobileDisposed) finishMobileSlide(index);
+          },
+        });
+      };
+
+      const goMobileSlide = contextSafe((index: number) => {
+        if (mobileDisposed || index < 0 || index >= visuals.length) return;
+        if (!mobileBusy && index === mobileCurrent) return;
+        if (mobileBusy && index === mobileTarget) return;
+        beginMobileCrossfade(index);
+      });
+
+      requestSlide.current = contextSafe((index: number) => {
+        clearAutoplayTimer();
+        goMobileSlide(index);
+      });
+      setActiveSlideIndex(0);
+      scheduleAutoplay();
+
+      const slideCount = visuals.length;
+      if (supportsHomeHeroTouchSwipe()) {
+        attachHeroTouchSwipe({
+          root: hero,
+          signal: events.signal,
+          onSwipeNext: () =>
+            requestSlide.current((mobileNavIndex() + 1) % slideCount),
+          onSwipePrev: () =>
+            requestSlide.current((mobileNavIndex() - 1 + slideCount) % slideCount),
+        });
+      }
+
+      const onVisibilityChange = () => {
+        autoplayPageHidden = document.hidden;
+        syncAutoplaySuspended();
+      };
+      document.addEventListener('visibilitychange', onVisibilityChange, { signal: events.signal });
+
+      const heroInViewObserver = new IntersectionObserver(
+        (entries) => {
+          autoplayHeroInView = entries.some((e) => e.isIntersecting);
+          syncAutoplaySuspended();
+        },
+        { threshold: 0.2 },
+      );
+      heroInViewObserver.observe(hero);
+
+      const onMobileMqChange = () => {
+        if (!window.matchMedia('(max-width: 767px)').matches) {
+          clearAutoplayTimer();
+          heroInViewObserver.disconnect();
+        }
+      };
+      const mobileMq = window.matchMedia('(max-width: 767px)');
+      mobileMq.addEventListener('change', onMobileMqChange, { signal: events.signal });
+
+      return () => {
+        mobileDisposed = true;
+        events.abort();
+        clearAutoplayTimer();
+        heroInViewObserver.disconnect();
+        cancelMobileCrossfade?.();
+        hero.classList.remove('home-hero--slide-motion');
+        requestSlide.current = () => {};
+      };
+    }
+
     const savedStyles: SavedStyle[] = [];
     let current = 0;
     let busy = false;
@@ -239,6 +429,7 @@ export function useHomeAnimations(
     }
     function lock() {
       if (locked || disposed || heroInitialCycleComplete) return;
+      if (!heroDocumentScrollLockEnabled()) return;
       locked = true;
       if (Math.abs(window.scrollY) > 1) {
         window.scrollTo(0, 0);
@@ -362,9 +553,11 @@ export function useHomeAnimations(
     }
 
     const play = contextSafe((index: number, initial = false) => {
-      if (disposed || busy || (!initial && index === current)) return;
+      if (disposed) return;
+      if (!initial && index === current && !busy) return;
       transition?.kill();
       ambient?.kill();
+      pendingTransition = undefined;
       const previous = current;
       const wrapToFirstSlide = !initial && index === 0 && previous === lastSlideIndex;
       if (wrapToFirstSlide) {
@@ -373,6 +566,7 @@ export function useHomeAnimations(
       busy = true;
       setIsAnimating(true);
       if (!initial) {
+        setActiveSlideIndex(index);
         if (!wrapToFirstSlide) {
           gaugeFill[previous] = 1;
         }
@@ -465,19 +659,39 @@ export function useHomeAnimations(
     });
 
     requestSlide.current = contextSafe((index: number) => {
-      if (!started || index < 0 || index >= visuals.length) return;
+      if (index < 0 || index >= visuals.length) return;
+      if (!started) {
+        if (!supportsHomeHeroTouchSwipe()) return;
+        started = true;
+        if (index === 0 && current === visuals.length - 1) {
+          resetAllGauges();
+        } else {
+          syncGaugeFillForSelect(index);
+        }
+        renderProgress();
+        play(index, true);
+        return;
+      }
       if (index === 0 && current === visuals.length - 1) {
         resetAllGauges();
       } else {
         syncGaugeFillForSelect(index);
       }
       renderProgress();
-      if (busy) {
-        pendingTransition = index;
-        return;
-      }
-      if (index !== current) play(index);
+      if (index === current && !busy) return;
+      play(index);
     });
+
+    if (supportsHomeHeroTouchSwipe()) {
+      const slideCount = visuals.length;
+      attachHeroTouchSwipe({
+        root: hero,
+        signal: events.signal,
+        onSwipeNext: () => requestSlide.current((current + 1) % slideCount),
+        onSwipePrev: () => requestSlide.current((current - 1 + slideCount) % slideCount),
+      });
+    }
+
     const enter = contextSafe(() => {
       if (disposed) return;
       const rect = hero.getBoundingClientRect();
@@ -532,7 +746,8 @@ export function useHomeAnimations(
         return;
       }
 
-      const pinBlocksAutoplay = !heroInitialCycleComplete && !locked;
+      const pinBlocksAutoplay =
+        !heroInitialCycleComplete && !locked && heroDocumentScrollLockEnabled();
       if (pinBlocksAutoplay || heroAutoplayPaused) {
         renderProgress();
         return;
@@ -633,6 +848,12 @@ export function useHomeAnimations(
     const cards = gsap.utils.toArray<HTMLElement>('.home-lifestyle__card', element);
     if (cards.length === 0) return;
 
+    if (isHomeMobileLightExperience()) {
+      lifestyleSceneCompleteRef.current = true;
+      gsap.set(cards, { clearProps: 'all' });
+      return;
+    }
+
     if (media.matches) {
       gsap.set(cards, { clearProps: 'transform,opacity' });
       return;
@@ -641,6 +862,7 @@ export function useHomeAnimations(
     gsap.set(cards, { y: 24, opacity: 0 });
 
     let lifestyleComplete = false;
+    let lifestyleScrollPlaying = false;
     let lifestyleWheelSteps: ReturnType<typeof attachLifestyleWheelSteps> | undefined;
     let lifestylePinEngage: ReturnType<typeof registerScenePinEngage> | undefined;
 
@@ -654,6 +876,35 @@ export function useHomeAnimations(
       if (homePin.getSession() === 'lifestyle') {
         homePin.completeSession();
       }
+    };
+
+    const playLifestyleOnScroll = (): boolean => {
+      if (lifestyleComplete || lifestyleScrollPlaying) return false;
+      if (homeSectionFrame.supportsLifestylePinExperience(element)) return false;
+      lifestyleScrollPlaying = true;
+      homeDiagRecord('lifestyle', 'lifestyle.onScrollPlay', {}, { bucket: 'engage', field: 'onScrollPlay' });
+      gsap.killTweensOf(cards);
+      gsap.to(cards, {
+        y: 0,
+        opacity: 1,
+        duration: 0.8,
+        stagger: 0.9,
+        ease: 'power3.out',
+        delay: 0.15,
+        onComplete: () => {
+          lifestyleScrollPlaying = false;
+          finishLifestyle();
+        },
+      });
+      return true;
+    };
+
+    const settleLifestyleOnScroll = () => {
+      if (lifestyleComplete) return;
+      gsap.killTweensOf(cards);
+      lifestyleScrollPlaying = false;
+      gsap.set(cards, { y: 0, opacity: 1 });
+      finishLifestyle();
     };
 
     const startLifestyleWheelSession = () => {
@@ -682,18 +933,9 @@ export function useHomeAnimations(
       onPinned: () => startLifestyleWheelSession(),
       pinMode: 'align-only',
       alignOvershootMax: homeSectionFrame.LIFESTYLE_PIN_ALIGN_OVERSHOOT_MAX,
-      onScrollPlay: () => {
-        if (lifestyleComplete || homeSectionFrame.supportsLifestylePinExperience(element)) return;
-        gsap.to(cards, {
-          y: 0,
-          opacity: 1,
-          duration: 0.8,
-          stagger: 0.9,
-          ease: 'power3.out',
-          delay: 0.15,
-          onComplete: finishLifestyle,
-        });
-      },
+      scrollTriggerStart: 'top 88%',
+      onScrollPlay: playLifestyleOnScroll,
+      onScrollSettle: settleLifestyleOnScroll,
     });
 
     void whenHomeLayoutReady(element).then(() => lifestylePinEngage?.refresh());
@@ -746,6 +988,15 @@ export function useHomeAnimations(
     const bottomShellsGroup3: HTMLElement[] = [...specCardShells, batteryBlock];
     const bottomShells = [...bottomShellsGroup2, ...bottomShellsGroup3];
 
+    if (isHomeMobileLightExperience()) {
+      displaySceneCompleteRef.current = true;
+      gsap.set(
+        [wideReveal, wideImg, sweep, wideCopyMotion, copyLines, ...motionTargets, ...bottomShells, batteryGlow],
+        { clearProps: 'all' },
+      );
+      return;
+    }
+
     if (media.matches) {
       gsap.set(
         [wideReveal, wideImg, sweep, wideCopyMotion, copyLines, ...motionTargets, ...bottomShells, batteryGlow],
@@ -777,6 +1028,7 @@ export function useHomeAnimations(
     const group2Start = 1.2;
     let displayTl: gsap.core.Timeline | undefined;
     let displayComplete = false;
+    let displayScrollPlaying = false;
     let displayWheelPlay: ReturnType<typeof attachDisplayWheelPlay> | undefined;
     let displayPinEngage: ReturnType<typeof registerScenePinEngage> | undefined;
 
@@ -883,6 +1135,40 @@ export function useHomeAnimations(
       });
     };
 
+    const playDisplayOnScroll = (): boolean => {
+      if (displayComplete || displayScrollPlaying || !displayTl) return false;
+      const pinTargetScrollY = homeSectionFrame.getDisplayTargetScrollY(element);
+      const pinPathActive =
+        homeSectionFrame.supportsDisplayPinExperience(element) &&
+        pinTargetScrollY !== null &&
+        !homePin.heroLocked() &&
+        lifestyleSceneCompleteRef.current;
+      if (pinPathActive) return false;
+      displayScrollPlaying = true;
+      homeDiagRecord('display', 'display.onScrollPlay-play0', { timelineId: displayTimelineId }, {
+        bucket: 'display',
+        field: 'onScrollPlay',
+      });
+      warmDisplayMotionLayers();
+      displayTl.eventCallback('onComplete', () => {
+        displayScrollPlaying = false;
+        finishDisplay();
+      });
+      displayTl.play(0);
+      return true;
+    };
+
+    const settleDisplayOnScroll = () => {
+      if (displayComplete || !displayTl) return;
+      displayTl.pause();
+      displayScrollPlaying = false;
+      displayTl.progress(1, false);
+      finishDisplay();
+    };
+
+    const onDisplayScrollSettleRequest = () => settleDisplayOnScroll();
+    window.addEventListener('rv-home-display-scroll-settle', onDisplayScrollSettleRequest);
+
     const startDisplayWheelSession = () => {
       if (displayComplete || displayWheelPlay || !displayTl) return;
       homeDiagRecord(
@@ -938,21 +1224,8 @@ export function useHomeAnimations(
       onPinned: () => startDisplayWheelSession(),
       pinMode: 'align-only',
       alignOvershootMax: homeSectionFrame.DISPLAY_PIN_ALIGN_OVERSHOOT_MAX,
-      onScrollPlay: () => {
-        if (displayComplete) return;
-        const pinTargetScrollY = homeSectionFrame.getDisplayTargetScrollY(element);
-        const pinPathActive =
-          homeSectionFrame.supportsDisplayPinExperience(element) &&
-          pinTargetScrollY !== null &&
-          !homePin.heroLocked() &&
-          lifestyleSceneCompleteRef.current;
-        if (pinPathActive) return;
-        homeDiagRecord('display', 'display.onScrollPlay-play0', { timelineId: displayTimelineId }, {
-          bucket: 'display',
-          field: 'onScrollPlay',
-        });
-        displayTl?.play(0);
-      },
+      onScrollPlay: playDisplayOnScroll,
+      onScrollSettle: settleDisplayOnScroll,
     });
 
     void whenHomeLayoutReady(element).then(() => displayPinEngage?.refresh());
@@ -963,6 +1236,7 @@ export function useHomeAnimations(
         field: 'useGsapCleanup',
       });
       window.removeEventListener('rv-home-pin-ended', onLifestylePinEnded);
+      window.removeEventListener('rv-home-display-scroll-settle', onDisplayScrollSettleRequest);
       displayPinEngage?.kill();
       displayWheelPlay?.detach();
       displayTl?.kill();
@@ -988,6 +1262,19 @@ export function useHomeAnimations(
     const sweep = element.querySelector<HTMLElement>('.home-trust__panel-sweep');
     const stats = gsap.utils.toArray<HTMLElement>('.home-trust__stat', element);
     if (!bg || !title || !desc || !panel || !sweep || stats.length < 3) return;
+
+    if (isHomeMobileLightExperience()) {
+      gsap.set([bg, title, desc, panel, sweep, ...stats], { clearProps: 'all' });
+      stats.forEach((stat) => {
+        gsap.set(
+          stat.querySelectorAll(
+            '.home-trust__label, .home-trust__divider, .home-trust__value, .home-trust__caption',
+          ),
+          { clearProps: 'all' },
+        );
+      });
+      return;
+    }
 
     if (media.matches) {
       gsap.set([bg, title, desc, panel, sweep, ...stats], { clearProps: 'all' });
@@ -1076,6 +1363,7 @@ export function useHomeAnimations(
     homeDiagProbeTimeline(trustTl, { scene: 'trust', timelineId: trustTimelineId });
 
     let trustComplete = false;
+    let trustScrollPlaying = false;
     let trustWheelPlay: ReturnType<typeof attachSegmentWheelPlay> | undefined;
     let trustPinEngage: ReturnType<typeof registerScenePinEngage> | undefined;
     const motionLayers = [bg, title, desc, panel, sweep, ...stats];
@@ -1090,7 +1378,7 @@ export function useHomeAnimations(
         .to(sweep, { opacity: 0, duration: 0.35, ease: 'power1.in' });
     };
 
-    const finishTrust = () => {
+    const finishTrust = (opts?: { skipPanelSweep?: boolean }) => {
       if (trustComplete) return;
       trustComplete = true;
       homeDiagRecord('trust', 'trust.finishTrust', { timelineId: trustTimelineId }, {
@@ -1103,7 +1391,43 @@ export function useHomeAnimations(
       if (homePin.getSession() === 'trust') {
         homePin.completeSession();
       }
-      runTrustPanelSweep();
+      if (!opts?.skipPanelSweep) {
+        runTrustPanelSweep();
+      }
+    };
+
+    const playTrustOnScroll = (): boolean => {
+      if (trustComplete || trustScrollPlaying || !trustTl) return false;
+      const pinTargetScrollY = homeSectionFrame.getTrustTargetScrollY(element);
+      const pinPathActive =
+        homeSectionFrame.supportsTrustPinExperience(element) &&
+        pinTargetScrollY !== null &&
+        !homePin.heroLocked() &&
+        displaySceneCompleteRef.current;
+      if (pinPathActive) return false;
+      if (!displaySceneCompleteRef.current) {
+        window.dispatchEvent(new Event('rv-home-display-scroll-settle'));
+      }
+      trustScrollPlaying = true;
+      homeDiagRecord('trust', 'trust.onScrollPlay-play0', { timelineId: trustTimelineId }, {
+        bucket: 'trust',
+        field: 'onScrollPlay',
+      });
+      warmTrustMotionLayers();
+      trustTl.eventCallback('onComplete', () => {
+        trustScrollPlaying = false;
+        finishTrust();
+      });
+      trustTl.play(0);
+      return true;
+    };
+
+    const settleTrustOnScroll = () => {
+      if (trustComplete || !trustTl) return;
+      trustTl.pause();
+      trustScrollPlaying = false;
+      trustTl.progress(1, false);
+      finishTrust({ skipPanelSweep: true });
     };
 
     const warmTrustMotionLayers = () => {
@@ -1178,27 +1502,18 @@ export function useHomeAnimations(
       supportsPin: () => homeSectionFrame.supportsTrustPinExperience(element),
       isComplete: () => trustComplete,
       canStart: () => {
-        const value = !homePin.heroLocked() && displaySceneCompleteRef.current;
-        return value;
+        if (homePin.heroLocked()) return false;
+        if (displaySceneCompleteRef.current) return true;
+        if (homeSectionFrame.supportsTrustPinExperience(element)) return false;
+        const displaySection = displayScope?.current;
+        if (!displaySection) return false;
+        return displaySection.getBoundingClientRect().bottom <= window.innerHeight * 0.35;
       },
       onPinned: () => startTrustWheelSession(),
       pinMode: 'align-only',
       alignOvershootMax: homeSectionFrame.TRUST_PIN_ALIGN_OVERSHOOT_MAX,
-      onScrollPlay: () => {
-        if (trustComplete) return;
-        const pinTargetScrollY = homeSectionFrame.getTrustTargetScrollY(element);
-        const pinPathActive =
-          homeSectionFrame.supportsTrustPinExperience(element) &&
-          pinTargetScrollY !== null &&
-          !homePin.heroLocked() &&
-          displaySceneCompleteRef.current;
-        if (pinPathActive) return;
-        homeDiagRecord('trust', 'trust.onScrollPlay-play0', { timelineId: trustTimelineId }, {
-          bucket: 'trust',
-          field: 'onScrollPlay',
-        });
-        trustTl?.play(0);
-      },
+      onScrollPlay: playTrustOnScroll,
+      onScrollSettle: settleTrustOnScroll,
     });
 
     void whenHomeLayoutReady(element).then(() => trustPinEngage?.refresh());
@@ -1252,6 +1567,11 @@ export function useHomeAnimations(
     }
 
     const motionTargets = [title, desc, more, ...cards, ...imageReveals, ...cardImages];
+
+    if (isHomeMobileLightExperience()) {
+      gsap.set(motionTargets, { clearProps: 'all' });
+      return;
+    }
 
     if (media.matches) {
       gsap.set(motionTargets, { clearProps: 'all' });
@@ -1388,7 +1708,7 @@ export function useHomeAnimations(
     const items = gsap.utils.toArray<HTMLElement>('.home-explore__item', element);
     if (!links || items.length === 0) return;
 
-    if (media.matches) {
+    if (isHomeMobileLightExperience() || media.matches) {
       gsap.set(items, { clearProps: 'all' });
       return;
     }
@@ -1466,5 +1786,9 @@ export function useHomeAnimations(
     return () => cleanup?.();
   }, exploreScope ? { scope: exploreScope } : {});
 
-  return { activeSlideIndex, isAnimating, selectSlide: (index: number) => requestSlide.current(index) };
+  return {
+    activeSlideIndex,
+    isAnimating,
+    selectSlide: (index: number) => requestSlide.current(index),
+  };
 }

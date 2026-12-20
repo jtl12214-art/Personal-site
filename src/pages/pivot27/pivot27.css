@@ -1601,6 +1601,28 @@
   opacity: 1;
 }
 
+/* 모바일 전용 카피 — 태블릿·PC 마크업·레이아웃(A)과 동일하게 유지 */
+@media (width >= 768px) {
+  .pivot27 .rv-text--desktop-tablet-only {
+    display: contents;
+  }
+
+  .pivot27 .rv-text--mobile-only {
+    display: none;
+  }
+}
+
+@media (width < 768px) {
+  .pivot27 .rv-text--desktop-tablet-only {
+    display: none;
+  }
+
+  .pivot27 .rv-text--mobile-only {
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .p27-hero__image,
   .p27-room__image,

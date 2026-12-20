@@ -327,6 +327,10 @@ html:has(.esg-page) {
   line-height: 1.5;
 }
 
+.esg-copy--mobile-only {
+  display: none;
+}
+
 .esg-performance__table-wrap {
   width: 100%;
   margin-top: 24px;
@@ -515,6 +519,14 @@ html:has(.esg-page) {
   }
 }
 
+.esg-env-heading-desc--tablet,
+.esg-social-title--tablet,
+.esg-social-heading-desc--tablet,
+.esg-hero-desc--mobile-only,
+.esg-social-desc--mobile {
+  display: none;
+}
+
 @media (768px <= width < 1200px) {
   .esg-content-section {
     min-height: 0;
@@ -532,6 +544,87 @@ html:has(.esg-page) {
   .esg-action h3 {
     font-size: 20px;
   }
+
+  .esg-environment .esg-env-heading-desc--default {
+    display: none;
+  }
+
+  .esg-environment .esg-env-heading-desc--tablet {
+    display: block;
+    word-break: keep-all;
+  }
+
+  .esg-environment .esg-action {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+
+  .esg-environment .esg-action__body {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .esg-environment .esg-action__description {
+    flex: 0 1 auto;
+    min-height: 0;
+  }
+
+  .esg-environment .esg-action__tags {
+    margin-top: auto;
+    padding-top: 16px;
+    flex-shrink: 0;
+  }
+
+  .esg-environment .esg-action__tags .esg-action__label {
+    margin-top: 0;
+  }
+
+  .esg-environment .esg-action:nth-child(2) .esg-action__tags {
+    flex-wrap: nowrap;
+    column-gap: 16px;
+  }
+
+  .esg-environment .esg-action:nth-child(2) .esg-action__tags .esg-action__label {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .esg-social .esg-section-heading__description .esg-social-heading-desc--default {
+    display: none;
+  }
+
+  .esg-social .esg-section-heading__description .esg-social-heading-desc--tablet {
+    display: block;
+    word-break: keep-all;
+  }
+
+  .esg-social .esg-action__description {
+    margin-top: 12px;
+  }
+
+  .esg-social .esg-action:nth-child(3) .esg-social-title--default {
+    display: none;
+  }
+
+  .esg-social .esg-action:nth-child(3) .esg-social-title--tablet {
+    display: block;
+  }
+
+  .esg-governance__item:nth-child(3) .esg-gov03-desc--default {
+    display: none;
+  }
+
+  .esg-governance__item:nth-child(3) .esg-gov03-desc--tablet {
+    display: block;
+    word-break: keep-all;
+  }
+}
+
+.esg-gov03-desc--tablet {
+  display: none;
 }
 
 @media (width < 1200px) {
@@ -599,8 +692,24 @@ html:has(.esg-page) {
     font-size: var(--rv-text-hero-desc);
   }
 
-  .esg-hero__description br {
+  .esg-hero__description .esg-hero-desc--desktop-tablet-only {
     display: none;
+  }
+
+  .esg-hero__description .esg-hero-desc--mobile-only {
+    display: block;
+    word-break: keep-all;
+  }
+
+  .esg-social .esg-action:nth-child(1) .esg-social-desc--default,
+  .esg-social .esg-action:nth-child(2) .esg-social-desc--default {
+    display: none;
+  }
+
+  .esg-social .esg-action:nth-child(1) .esg-social-desc--mobile,
+  .esg-social .esg-action:nth-child(2) .esg-social-desc--mobile {
+    display: block;
+    word-break: keep-all;
   }
 
   .esg-content-section,
@@ -697,6 +806,19 @@ html:has(.esg-page) {
   .esg-performance__notice {
     padding: 14px 16px;
     font-size: 12px;
+  }
+
+  .esg-performance__notice .esg-copy--desktop-tablet-only {
+    display: none;
+  }
+
+  .esg-performance__notice .esg-copy--mobile-only {
+    display: block;
+    word-break: keep-all;
+  }
+
+  .esg-performance__notice-word {
+    white-space: nowrap;
   }
 
   .esg-performance__table-wrap {

@@ -252,10 +252,14 @@
     line-height: 1.4;
   }
 
-  .news-detail__header p,
-  .news-detail__body {
+  .news-detail__header p {
     font-size: var(--rv-text-body);
     line-height: 1.7;
+  }
+
+  .news-detail__body {
+    font-size: var(--rv-text-body);
+    line-height: 2;
   }
 }
 

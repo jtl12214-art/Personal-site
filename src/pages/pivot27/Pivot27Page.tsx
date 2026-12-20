@@ -150,10 +150,23 @@ export function Pivot27Page() {
               PIVOT 27은 숨겨진 이동 바퀴와 일체형 스탠드로 편리한 이동을 돕습니다.
             </p>
             <div className="p27-room__features">
-              {ROOM_FEATURES.map((feature) => (
+              {ROOM_FEATURES.map((feature, featureIndex) => (
                 <article className="p27-room__feature" key={feature.title}>
                   <h3>{feature.title}</h3>
-                  <p>{feature.description}</p>
+                  <p>
+                    {featureIndex === 0 ? (
+                      <>
+                        <span className="rv-text--desktop-tablet-only">{feature.description}</span>
+                        <span className="rv-text--mobile-only">
+                          원형 베이스 아래 숨겨진 바퀴로 원하는 공간까지
+                          <br />
+                          편리하게 이동할 수 있습니다.
+                        </span>
+                      </>
+                    ) : (
+                      feature.description
+                    )}
+                  </p>
                 </article>
               ))}
             </div>
@@ -170,8 +183,18 @@ export function Pivot27Page() {
           <div className="p27-rotation__content">
             <h2 id="p27-rotation-title" className="p27-rotation__title">화면의 방향을 바꾸면,<br />경험의 폭이 넓어집니다.</h2>
             <p className="p27-rotation__description">
-              화면을 90° 회전해 가로와 세로를 자유롭게 전환하세요.<br />
-              영화 감상부터 세로형 콘텐츠까지, 사용 목적에 맞춰 활용할 수 있습니다.
+              <span className="rv-text--desktop-tablet-only">
+                화면을 90° 회전해 가로와 세로를 자유롭게 전환하세요.
+                <br />
+                영화 감상부터 세로형 콘텐츠까지, 사용 목적에 맞춰 활용할 수 있습니다.
+              </span>
+              <span className="rv-text--mobile-only">
+                화면을 90° 회전해 가로와 세로를 자유롭게 전환하세요.
+                <br />
+                영화 감상부터 세로형 콘텐츠까지, 사용 목적에 맞춰
+                <br />
+                활용할 수 있습니다.
+              </span>
             </p>
             <div className="p27-rotation__facts">
               <article className="p27-rotation__fact">
@@ -195,7 +218,16 @@ export function Pivot27Page() {
       >
         <div ref={featuresRef} className="p27-features__inner">
           <h2 id="p27-features-title" className="p27-features__title">큰 화면으로 더 선명하게,<br />터치로 더 직관적으로.</h2>
-          <p className="p27-features__intro">고화질 콘텐츠부터 익숙한 스마트 기능까지, PIVOT 27 하나로 편리하게.</p>
+          <p className="p27-features__intro">
+            <span className="rv-text--desktop-tablet-only">
+              고화질 콘텐츠부터 익숙한 스마트 기능까지, PIVOT 27 하나로 편리하게.
+            </span>
+            <span className="rv-text--mobile-only">
+              고화질 콘텐츠부터 익숙한 스마트 기능까지,
+              <br />
+              PIVOT 27 하나로 편리하게 즐기세요
+            </span>
+          </p>
           <div className="p27-features__grid">
             <article className="p27-feature-card p27-feature-card--touch">
               <div className="p27-feature-card__copy">
@@ -256,13 +288,33 @@ export function Pivot27Page() {
         <div className="p27-specifications__inner">
           <div className="p27-specifications__intro">
             <h2 id="p27-specifications-title">PIVOT 27,<br />필요한 정보를 자세히.</h2>
-            <p className="p27-specifications__description">디스플레이부터 스마트 기능, 배터리와 연결 방식까지.<br />PIVOT 27의 주요 사양을 확인하세요.</p>
+            <p className="p27-specifications__description">
+              디스플레이부터 스마트 기능, 배터리와 연결 방식까지.
+              <br />
+              PIVOT 27의 주요 사양을 확인하세요.
+            </p>
             <img className="p27-specifications__image" src="/assets/images/pivot27/6P.png" alt="PIVOT 27 화면 베젤과 아이보리 프레임 디테일" width={410} height={545} />
           </div>
           <table className="p27-specifications__table" aria-label="PIVOT 27 제품 상세 사양">
             <tbody>
               {PRODUCT_SPECIFICATIONS.map(([label, detail]) => (
-                <tr key={label}><th scope="row">{label}</th><td>{detail}</td></tr>
+                <tr key={label}>
+                  <th scope="row">{label}</th>
+                  <td>
+                    {label === '연결 단자' ? (
+                      <>
+                        <span className="rv-text--desktop-tablet-only">{detail}</span>
+                        <span className="rv-text--mobile-only">
+                          HDMI 2.0 × 1 · USB-C(영상 입력) × 1
+                          <br />
+                          USB-A x 1
+                        </span>
+                      </>
+                    ) : (
+                      detail
+                    )}
+                  </td>
+                </tr>
               ))}
             </tbody>
           </table>

@@ -124,8 +124,20 @@ export function InquiryForm() {
         <button type="submit" disabled={!agreed} aria-describedby="support-status">문의 접수하기 <span aria-hidden="true">↗</span></button>
       </div>
       <p role="status" id="support-status">
-        {checked ? '입력 확인이 완료되었습니다. 실제 접수·전송·저장은 이루어지지 않았습니다.' :
-          '접수 전 입력 확인용입니다. 문의 내용과 첨부파일은 전송·저장되지 않습니다.'}
+        {checked ? (
+          '입력 확인이 완료되었습니다. 실제 접수·전송·저장은 이루어지지 않았습니다.'
+        ) : (
+          <>
+            <span className="support-copy--desktop-tablet-only">
+              접수 전 입력 확인용입니다. 문의 내용과 첨부파일은 전송·저장되지 않습니다.
+            </span>
+            <span className="support-copy--mobile-only">
+              접수 전 입력 확인용입니다.
+              <br />
+              문의 내용과 첨부파일은 전송·저장되지 않습니다.
+            </span>
+          </>
+        )}
       </p>
     </form>
   );

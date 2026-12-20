@@ -24,7 +24,10 @@ export function registerScenePinEngage(options: {
   canStart: () => boolean;
   /** engageWheel은 넘기지 않음 — 핀 직후 첫 카드가 스냅 휠과 함께 뜨지 않도록 */
   onPinned: (targetScrollY: number) => void;
-  onScrollPlay?: () => void;
+  /** 1024px 미만 일반 스크롤: 섹션 진입 시 1회 재생 (`false` 반환 시 재시도 허용) */
+  onScrollPlay?: () => void | boolean;
+  /** 일반 스크롤: 재생 완료 전 이탈 시 최종 표시 상태로 고정 */
+  onScrollSettle?: () => void;
   scrollTriggerStart?: string;
   pinMode?: 'align-only' | 'catch-overshoot';
   /** align-only: 목표보다 아래로 스크롤한(px) 경우 scrollTo 보정 허용 상한 */
@@ -42,8 +45,25 @@ export function registerScenePinEngage(options: {
   let killed = false;
   let engaging = false;
   let pinnedOnce = false;
+  let scrollPlayStarted = false;
   let enterSt: ScrollTrigger | undefined;
   let scrollListener: (() => void) | undefined;
+
+  const tryEngageScrollPlay = () => {
+    if (killed || scrollPlayStarted || options.isComplete()) return;
+    if (!options.canStart()) return;
+    if (options.orchestrator.heroLocked()) return;
+    if (options.supportsPin()) return;
+    if (enterSt && !enterSt.isActive) return;
+    homeDiagRecord(diagScene, 'engage.onScrollPlay', { reason: 'supportsPin-false-enter' }, {
+      bucket: 'engage',
+      field: 'onScrollPlay',
+    });
+    const started = options.onScrollPlay?.();
+    if (started !== false) {
+      scrollPlayStarted = true;
+    }
+  };
 
   const tryEngageWhenAligned = () => {
     if (killed || engaging || pinnedOnce) return;
@@ -57,11 +77,6 @@ export function registerScenePinEngage(options: {
     }
 
     if (!options.supportsPin()) {
-      homeDiagRecord(diagScene, 'engage.onScrollPlay', { reason: 'supportsPin-false' }, {
-        bucket: 'engage',
-        field: 'onScrollPlay',
-      });
-      options.onScrollPlay?.();
       return;
     }
 
@@ -143,10 +158,34 @@ export function registerScenePinEngage(options: {
     trigger: options.section,
     start: startLine,
     end: 'bottom top',
+    onEnter: () => {
+      if (options.orchestrator.isViewportFrozen()) return;
+      tryEngageScrollPlay();
+    },
+    onLeave: () => {
+      if (options.supportsPin() || options.isComplete()) return;
+      homeDiagRecord(diagScene, 'engage.onScrollSettle', { reason: 'leave-down' }, {
+        bucket: 'engage',
+        field: 'onScrollSettle',
+      });
+      options.onScrollSettle?.();
+    },
+    onLeaveBack: () => {
+      if (options.supportsPin() || options.isComplete()) return;
+      homeDiagRecord(diagScene, 'engage.onScrollSettle', { reason: 'leave-up' }, {
+        bucket: 'engage',
+        field: 'onScrollSettle',
+      });
+      options.onScrollSettle?.();
+    },
   });
 
   const onScroll = () => {
     if (options.orchestrator.isViewportFrozen()) return;
+    if (!options.supportsPin()) {
+      tryEngageScrollPlay();
+      return;
+    }
     tryEngageWhenAligned();
   };
 
@@ -166,11 +205,18 @@ export function registerScenePinEngage(options: {
     refresh: () => {
       homeDiagRecord(diagScene, 'engage.handle.refresh', { sessionId: options.sessionId });
       ScrollTrigger.refresh();
+      if (!options.supportsPin()) {
+        tryEngageScrollPlay();
+      }
     },
     retryEngage: () => {
       if (options.orchestrator.isViewportFrozen()) return;
       homeDiagRecord(diagScene, 'engage.retryEngage', {}, { bucket: 'engage', field: 'retryEngage' });
-      tryEngageWhenAligned();
+      if (options.supportsPin()) {
+        tryEngageWhenAligned();
+      } else {
+        tryEngageScrollPlay();
+      }
     },
   };
 }

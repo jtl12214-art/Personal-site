@@ -156,9 +156,16 @@ export function ESGPage() {
             지속되는 신뢰로
           </h1>
           <p className="esg-hero__description">
-            사용 환경을 고려한 설계와 편리한 사용 경험,{' '}
-            <br />
-            체계적인 사후관리로 고객과의 신뢰를 이어갑니다.
+            <span className="esg-hero-desc--desktop-tablet-only">
+              사용 환경을 고려한 설계와 편리한 사용 경험,{' '}
+              <br />
+              체계적인 사후관리로 고객과의 신뢰를 이어갑니다.
+            </span>
+            <span className="esg-hero-desc--mobile-only">
+              사용 환경을 고려한 설계와 편리한 사용 경험,
+              <br />
+              체계적인 사후관리로 고객과의 신뢰를 이어갑니다.
+            </span>
           </p>
         </div>
       </section>
@@ -179,9 +186,18 @@ export function ESGPage() {
               </h2>
             </div>
             <p className="esg-section-heading__description">
-              자원과 제품의 수명을 함께 생각하는 RV의 설계 방향.{' '}
-              <br />
-              필요한 부분은 관리하고, 제품은 더 오래 사용할 수 있도록 설계와 운영의 기준을 고민합니다.
+              <span className="esg-env-heading-desc--default">
+                자원과 제품의 수명을 함께 생각하는 RV의 설계 방향.{' '}
+                <br />
+                필요한 부분은 관리하고, 제품은 더 오래 사용할 수 있도록 설계와 운영의 기준을 고민합니다.
+              </span>
+              <span className="esg-env-heading-desc--tablet">
+                자원과 제품의 수명을 함께 생각하는 RV의 설계 방향.
+                <br />
+                필요한 부분은 관리하고, 제품은 더 오래 사용할
+                <br />
+                수 있도록 설계와 운영의 기준을 고민합니다.
+              </span>
             </p>
           </div>
           <div className="esg-action-grid">
@@ -218,9 +234,18 @@ export function ESGPage() {
               </h2>
             </div>
             <p className="esg-section-heading__description">
-              누구나 더 편리하게 이용하고, 도움이 필요한 순간에는 더 가까이에서.{' '}
-              <br />
-              RV는 제품 사용 이후의 경험까지 생각합니다.
+              <span className="esg-social-heading-desc--default">
+                누구나 더 편리하게 이용하고, 도움이 필요한 순간에는 더 가까이에서.{' '}
+                <br />
+                RV는 제품 사용 이후의 경험까지 생각합니다.
+              </span>
+              <span className="esg-social-heading-desc--tablet">
+                누구나 더 편리하게 이용하고,
+                <br />
+                도움이 필요한 순간에는 더 가까이에서.
+                <br />
+                RV는 제품 사용 이후의 경험까지 생각합니다.
+              </span>
             </p>
           </div>
           <div className="esg-action-grid esg-social__grid">
@@ -229,8 +254,39 @@ export function ESGPage() {
                 <img className="esg-action__image" src={item.image} alt={item.alt} loading="lazy" width={item.imageWidth} height={353} />
                 <div className="esg-action__body">
                   <p className="esg-action__index">{item.index}</p>
-                  <h3>{item.title}</h3>
-                  <p className="esg-action__description">{item.description}</p>
+                  <h3>
+                    {item.index === 'SOCIAL 03' ? (
+                      <>
+                        <span className="esg-social-title--default">{item.title}</span>
+                        <span className="esg-social-title--tablet">오프라인에서도 안심</span>
+                      </>
+                    ) : (
+                      item.title
+                    )}
+                  </h3>
+                  <p className="esg-action__description">
+                    {item.index === 'SOCIAL 01' ? (
+                      <>
+                        <span className="esg-social-desc--default">{item.description}</span>
+                        <span className="esg-social-desc--mobile">
+                          더 많은 사용자가 화면을 편안하게 이해하도록,
+                          <br />
+                          읽기 쉬운 큰 글씨와 자막을 제공합니다.
+                        </span>
+                      </>
+                    ) : item.index === 'SOCIAL 02' ? (
+                      <>
+                        <span className="esg-social-desc--default">{item.description}</span>
+                        <span className="esg-social-desc--mobile">
+                          제품에 관한 궁금증을 해결하는 순간까지,
+                          <br />
+                          친절하고 명확한 고객 지원을 지향합니다.
+                        </span>
+                      </>
+                    ) : (
+                      item.description
+                    )}
+                  </p>
                   {'tags' in item && (
                     <div className="esg-action__tags">
                       {item.tags.map((tag) => <span className="esg-action__label" key={tag}>{tag}</span>)}
@@ -267,7 +323,22 @@ export function ESGPage() {
               <article className="esg-governance__item" key={item.index}>
                 <p className="esg-action__index">{item.index}</p>
                 <h3>{item.title}</h3>
-                <p>{item.description}</p>
+                <p>
+                  {item.index === 'GOVERNANCE 03' ? (
+                    <>
+                      <span className="esg-gov03-desc--default">{item.description}</span>
+                      <span className="esg-gov03-desc--tablet">
+                        사용자 정보 보호와 소프트웨어
+                        <br />
+                        업데이트 관련 정책을 책임감
+                        <br />
+                        있게 운영하는 방향을 마련합니다.
+                      </span>
+                    </>
+                  ) : (
+                    item.description
+                  )}
+                </p>
               </article>
             ))}
           </div>
@@ -284,7 +355,14 @@ export function ESGPage() {
             <p className="esg-performance__agency">2026년 기준, 평가기관 한국기업지배구조원(KCGS)</p>
           </div>
           <p className="esg-performance__notice">
-            RV는 환경, 사회, 지배구조 전반에서 책임 있는 경영을 실천하며, 지속가능한 미래를 위한 기준을 높여가고 있습니다.
+            <span className="esg-copy--desktop-tablet-only">
+              RV는 환경, 사회, 지배구조 전반에서 책임 있는 경영을 실천하며, 지속가능한 미래를 위한 기준을 높여가고 있습니다.
+            </span>
+            <span className="esg-copy--mobile-only">
+              RV는 환경, 사회, 지배구조 전반에서 책임 있는 경영을 실천하며,
+              <br />
+              <span className="esg-performance__notice-word">지속가능한</span> 미래를 위한 기준을 높여가고 있습니다.
+            </span>
           </p>
           <div className="esg-performance__table-wrap">
             <table className="esg-performance__table" aria-label="연도별 ESG 평가등급">

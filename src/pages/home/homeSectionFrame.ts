@@ -1,3 +1,5 @@
+import { supportsHomePcRichInteraction } from './homeAnimationPolicy';
+
 /** 뷰포트 상·하단 여백 (헤더·브라우저 UI 감안, px) */
 export const FRAME_VIEWPORT_TOP = 64;
 export const FRAME_VIEWPORT_BOTTOM = 40;
@@ -133,16 +135,13 @@ export function isAlignedAtTargetScrollY(targetScrollY: number): boolean {
   return Math.abs(window.scrollY - targetScrollY) <= SCROLL_ALIGN_TOLERANCE;
 }
 
-/** 데스크톱(≥1024px)에서만 body fixed 핀 — 높이 1px 차이로 핀만 꺼지는 경우(125% 배율 등) 방지 */
-const DESKTOP_SECTION_PIN_MQ = '(min-width: 1024px)';
-
 export function supportsLifestylePinExperience(section: HTMLElement): boolean {
-  if (!window.matchMedia(DESKTOP_SECTION_PIN_MQ).matches) return false;
+  if (!supportsHomePcRichInteraction()) return false;
   return !!section.querySelector<HTMLElement>('.home-container');
 }
 
 export function supportsDisplayPinExperience(section: HTMLElement): boolean {
-  if (!window.matchMedia(DESKTOP_SECTION_PIN_MQ).matches) return false;
+  if (!supportsHomePcRichInteraction()) return false;
   return !!section.querySelector<HTMLElement>('.home-display__grid');
 }
 
@@ -229,7 +228,7 @@ export function getDisplayTargetScrollY(section: HTMLElement): number | null {
 }
 
 export function supportsTrustPinExperience(section: HTMLElement): boolean {
-  if (!window.matchMedia(DESKTOP_SECTION_PIN_MQ).matches) return false;
+  if (!supportsHomePcRichInteraction()) return false;
   return !!section.querySelector<HTMLElement>('.home-trust__panel');
 }
 

@@ -1212,3 +1212,24 @@
     transform: scaleX(1);
   }
 }
+
+@media (width >= 768px) {
+  .flow18 .rv-text--desktop-tablet-only {
+    display: contents;
+  }
+
+  .flow18 .rv-text--mobile-only {
+    display: none;
+  }
+}
+
+@media (width < 768px) {
+  .flow18 .rv-text--desktop-tablet-only {
+    display: none;
+  }
+
+  .flow18 .rv-text--mobile-only {
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+}
