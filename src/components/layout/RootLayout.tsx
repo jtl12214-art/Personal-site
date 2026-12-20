@@ -3,6 +3,7 @@ import { Outlet, useLocation } from 'react-router-dom';
 import { Footer } from '@/components/layout/Footer';
 import { Header } from '@/components/layout/Header';
 import { getHeaderTheme } from '@/constants/navigation';
+import { RouteDocumentMeta } from '@/seo/RouteDocumentMeta';
 
 export function RootLayout() {
   const { pathname, hash } = useLocation();
@@ -15,6 +16,7 @@ export function RootLayout() {
 
   return (
     <div className="rv-app">
+      <RouteDocumentMeta />
       <Header theme={getHeaderTheme(pathname)} />
       <Outlet />
       <Footer />

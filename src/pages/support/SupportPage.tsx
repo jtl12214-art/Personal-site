@@ -61,7 +61,7 @@ function ServiceNetwork() {
             제품 경험을 생각합니다.
           </span>
         </p>
-        <img src="/assets/images/support/1P.png" width={1560} height={810} alt="RV 서울 대표 서비스센터 외관" />
+        <img src="/assets/images/support/1P.webp" width={1560} height={810} alt="RV 서울 대표 서비스센터 외관" />
         <div className="support-flagship">
           <div>
             <p className="support-label">SEOUL FLAGSHIP CENTER</p>
@@ -187,7 +187,13 @@ function Accessories() {
           {accessories.map((item, index) => (
             <article key={item.file}>
               <div className="support-card-image">
-                <img src={'/assets/images/support/' + item.file} width={item.width} height={item.height} alt={item.name} />
+                <img
+                  src={'/assets/images/support/' + item.file}
+                  width={item.width}
+                  height={item.height}
+                  alt={item.name}
+                  loading="lazy"
+                />
               </div>
               <div className="support-card-info">
                 <p className="support-label">ACCESSORY 0{index + 1}</p>

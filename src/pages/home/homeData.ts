@@ -10,7 +10,7 @@ export interface HeroSlide {
 export const HERO_SLIDES: readonly HeroSlide[] = [
   {
     id: 'slide-1',
-    image: '/assets/images/home/Main 1P_01.png',
+    image: '/assets/images/home/Main 1P_01.webp',
     title: ['손끝에서 시작되는', '직관적인 경험'],
     description: [
       '섬세한 터치 기술로 원하는 순간을',
@@ -19,7 +19,7 @@ export const HERO_SLIDES: readonly HeroSlide[] = [
   },
   {
     id: 'slide-2',
-    image: '/assets/images/home/Main 1P_02.png',
+    image: '/assets/images/home/Main 1P_02.webp',
     title: ['경험을 이어가는', '에너지의 힘'],
     description: [
       '효율적인 에너지 설계로 언제 어디서나',
@@ -28,7 +28,7 @@ export const HERO_SLIDES: readonly HeroSlide[] = [
   },
   {
     id: 'slide-3',
-    image: '/assets/images/home/Main 1P_03.png',
+    image: '/assets/images/home/Main 1P_03.webp',
     title: ['일상을 더욱 선명하게', '만드는 기술'],
     description: [
       '정교한 화면 표현과 섬세한 디테일로',
@@ -103,7 +103,7 @@ export const HOME_NEWS_ITEMS = [
   {
     date: '2026.11.12',
     title: ['RV, ESG 경영 평가 2년 연속', 'A등급 획득'],
-    image: '/assets/images/home/Main 5P_02.png',
+    image: '/assets/images/home/Main 5P_02.webp',
   },
   {
     date: '2026.09.18',

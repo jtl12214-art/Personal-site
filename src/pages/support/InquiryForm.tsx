@@ -90,8 +90,15 @@ export function InquiryForm() {
         <span className="support-picker">
           <strong>문의 관련 이미지 추가</strong>
           JPG, PNG, WEBP, PDF · 최대 3개<br />개별 10MB 이하
-          <input type="file" name="files" multiple accept=".jpg,.jpeg,.png,.webp,.pdf"
-            onChange={(event) => setFileNames(Array.from(event.target.files ?? [], (file) => file.name))} />
+          <input
+            type="file"
+            name="files"
+            multiple
+            accept=".jpg,.jpeg,.png,.webp,.pdf"
+            aria-invalid={!!errors.files}
+            aria-describedby={errors.files ? 'error-files' : undefined}
+            onChange={(event) => setFileNames(Array.from(event.target.files ?? [], (file) => file.name))}
+          />
         </span>
       </label>
       {fileNames.length > 0 && (
@@ -106,7 +113,11 @@ export function InquiryForm() {
           }}>첨부 해제</button>
         </div>
       )}
-      {errors.files && <small role="alert">{errors.files}</small>}
+      {errors.files && (
+        <small role="alert" id="error-files">
+          {errors.files}
+        </small>
+      )}
       <div className="support-consent">
         <label>
           <input name="consent" type="checkbox" required checked={agreed}

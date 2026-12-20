@@ -144,7 +144,7 @@ export function ESGPage() {
       >
         <img
           className="esg-hero__image"
-          src="/assets/images/esg/1P.png"
+          src="/assets/images/esg/1P.webp"
           alt="제품 수리와 유지관리를 위해 디스플레이를 점검하는 모습"
           width={1920}
           height={1080}

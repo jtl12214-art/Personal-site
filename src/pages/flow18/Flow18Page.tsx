@@ -108,10 +108,10 @@ const SPECIFICATIONS = [
   ['패널 및 화질', 'IPS · 60Hz · 최대 350nit · sRGB 100% · 논글레어'],
   [
     '스마트 기능 및 조작',
-    'Google TV 공식 지원 · 터치 조작 · 스마트 리모컨 · 음성 검색 · Wifi 2.4GHz / 5GHz',
+    'Google TV 공식 지원 · 터치 조작 · 스마트 리모컨 · 음성 검색 · Wi-Fi 2.4GHz / 5GHz',
   ],
   ['배터리와 전원', '96Wh 내장 배터리 · 최대 4시간 무선 사용 가능 (표준모드 200nit 기준)'],
-  ['사운드', '8W (4W x 4W) 후면 스테레오 스피커'],
+  ['사운드', '8W 후면 스테레오 스피커'],
   ['연결 단자', 'HDMI Type-A · USB-C'],
   ['제품 크기 및 무게', '가로 425 x 세로 260 x 폭 36mm · 무게 2.8kg'],
   ['제품 구조와 거치 방식', '가죽 스트랩 · 본체 일체형 기본 후면 거치대 · 후면 중앙 확장 도킹부'],
@@ -161,7 +161,7 @@ export function Flow18Page() {
       >
         <img
           className="flow18-hero__background"
-          src="/assets/images/flow18/1P.png"
+          src="/assets/images/flow18/1P.webp"
           alt=""
           width={1920}
           height={1080}

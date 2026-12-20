@@ -1,5 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { normalizeMetaDescription } from '@/seo/documentMeta';
+import { NEWSROOM_LIST_DOCUMENT_META } from '@/seo/routeMeta';
+import { useDocumentMeta } from '@/seo/useDocumentMeta';
 import { articles, type NewsArticle } from './articles';
 import './newsroom.css';
 
@@ -68,9 +71,15 @@ function ArticleDetail({
         <p>{article.introduction}</p>
       </header>
       <div className="news-detail__photos">
-        {article.photos.map(({ file, caption }) => (
+        {article.photos.map(({ file, caption, alt }, photoIndex) => (
           <figure key={file}>
-            <img src={IMAGE_ROOT + file} width={768} height={576} alt="" />
+            <img
+              src={IMAGE_ROOT + file}
+              width={768}
+              height={576}
+              alt={alt}
+              {...(photoIndex > 0 ? { loading: 'lazy' as const } : {})}
+            />
             <figcaption><span aria-hidden="true">▶ </span>{caption}</figcaption>
           </figure>
         ))}
@@ -97,18 +106,23 @@ function ArticleDetail({
 export function NewsroomPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const articleParam = searchParams.get('article');
-  const initialArticle = articles.find((article) => article.date === articleParam) ?? articles[0];
+  const paramArticle = articleParam
+    ? articles.find((article) => article.date === articleParam)
+    : undefined;
+  const initialArticle = paramArticle ?? articles[0];
   const [year] = useState(YEARS[0]);
   const [yearNoticeOpen, setYearNoticeOpen] = useState(false);
   const yearTrigger = useRef<HTMLButtonElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const confirmButton = useRef<HTMLButtonElement>(null);
   const [selected, setSelected] = useState(initialArticle);
+  const [listOnlyMode, setListOnlyMode] = useState(() => !paramArticle);
   const [detailKey, setDetailKey] = useState(0);
   const [isReturning, setIsReturning] = useState(false);
   const list = useRef<HTMLElement>(null);
   const detail = useRef<HTMLElement>(null);
   const returnTimerRef = useRef<number | null>(null);
+  const previousArticleParam = useRef<string | null>(articleParam);
   const { ref: headerRef, visible: headerVisible } = useRevealOnView<HTMLElement>({
     threshold: 0.05,
   });
@@ -147,9 +161,30 @@ export function NewsroomPage() {
     const target = articles.find((article) => article.date === articleParam);
     if (!target) return;
     setSelected(target);
+    setListOnlyMode(false);
     setDetailKey((prev) => prev + 1);
     detail.current?.scrollIntoView({ behavior: 'instant' });
   }, [articleParam]);
+
+  useEffect(() => {
+    if (previousArticleParam.current && !articleParam) {
+      setListOnlyMode(true);
+    }
+    previousArticleParam.current = articleParam;
+  }, [articleParam]);
+
+  const newsroomDocumentMeta = useMemo(() => {
+    if (listOnlyMode || isReturning) {
+      return NEWSROOM_LIST_DOCUMENT_META;
+    }
+    return {
+      title: `${selected.headline} | RV`,
+      description: normalizeMetaDescription(selected.introduction),
+      ogType: 'article' as const,
+    };
+  }, [isReturning, listOnlyMode, selected.headline, selected.introduction]);
+
+  useDocumentMeta(newsroomDocumentMeta);
 
   useEffect(() => {
     return () => {
@@ -166,6 +201,7 @@ export function NewsroomPage() {
     }
     setIsReturning(false);
     setSelected(articles[0]);
+    setListOnlyMode(true);
     if (articleParam) {
       setSearchParams({}, { replace: true });
     }
@@ -184,6 +220,7 @@ export function NewsroomPage() {
     }
     setIsReturning(false);
     setSelected(article);
+    setListOnlyMode(false);
     setDetailKey((prev) => prev + 1);
     detail.current?.focus({ preventScroll: true });
     detail.current?.scrollIntoView();
@@ -246,7 +283,7 @@ export function NewsroomPage() {
           </div>
           {results.length > 0 && (
             <button type="button" className="news-list__cover" onClick={() => openArticle(articles[0])} aria-label={articles[0].headline}>
-              <img src={IMAGE_ROOT + '1P.png'} width={636} height={570} alt="" />
+              <img src={IMAGE_ROOT + '1P.webp'} width={636} height={570} alt="" />
             </button>
           )}
         </div>

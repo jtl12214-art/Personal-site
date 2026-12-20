@@ -109,7 +109,7 @@ export function Pivot27Page() {
         className={`p27-hero${heroVisible ? ' is-visible' : ''}`}
         aria-labelledby="p27-hero-title"
       >
-        <img className="p27-hero__image" src="/assets/images/pivot27/1P.png" alt="아이보리 PIVOT 27이 놓인 어두운 실내 공간" width={1920} height={1080} />
+        <img className="p27-hero__image" src="/assets/images/pivot27/1P.webp" alt="아이보리 PIVOT 27이 놓인 어두운 실내 공간" width={1920} height={1080} />
         <div className="p27-hero__content">
           <p className="p27-hero__product">PIVOT 27</p>
           <h1 id="p27-hero-title" className="p27-hero__title">공간을 채우다,<br />몰입을 완성하다.</h1>

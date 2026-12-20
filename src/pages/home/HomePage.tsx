@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, type KeyboardEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { ROUTES } from '@/constants/routes';
 import {
@@ -56,6 +56,39 @@ function HomePageContent() {
     newsroomRef,
     exploreRef,
   );
+  const heroTabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  function activateHeroTab(index: number, moveFocus: boolean) {
+    selectSlide(index);
+    if (moveFocus) heroTabRefs.current[index]?.focus();
+  }
+
+  function handleHeroTabListKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    const count = HERO_SLIDES.length;
+
+    switch (event.key) {
+      case 'ArrowLeft':
+      case 'ArrowUp':
+        event.preventDefault();
+        activateHeroTab((activeSlideIndex - 1 + count) % count, true);
+        break;
+      case 'ArrowRight':
+      case 'ArrowDown':
+        event.preventDefault();
+        activateHeroTab((activeSlideIndex + 1) % count, true);
+        break;
+      case 'Home':
+        event.preventDefault();
+        activateHeroTab(0, true);
+        break;
+      case 'End':
+        event.preventDefault();
+        activateHeroTab(count - 1, true);
+        break;
+      default:
+        break;
+    }
+  }
 
   return (
     <main className="home">
@@ -64,7 +97,14 @@ function HomePageContent() {
         <div className="home-hero__visuals" aria-hidden="true">
           {HERO_SLIDES.map((slide, index) => (
             <div className="home-hero__visual" key={slide.id}>
-              <img className="home-hero__bg" src={slide.image} alt="" width={1920} height={1080} />
+              <img
+                className="home-hero__bg"
+                src={slide.image}
+                alt=""
+                width={1920}
+                height={1080}
+                {...(index === 0 ? { fetchPriority: 'high' as const } : {})}
+              />
               <div className="home-hero__glow" />
               {index === 0 && <div className="home-hero__ripples"><span /><span /><span /></div>}
             </div>
@@ -106,15 +146,24 @@ function HomePageContent() {
               ))}
             </div>
 
-            <div className="home-hero__indicators" role="tablist" aria-label="메인 슬라이드 선택">
+            <div
+              className="home-hero__indicators"
+              role="tablist"
+              aria-label="메인 슬라이드 선택"
+              onKeyDown={handleHeroTabListKeyDown}
+            >
               {HERO_SLIDES.map((slide, index) => (
                 <button
                   key={slide.id}
+                  ref={(node) => {
+                    heroTabRefs.current[index] = node;
+                  }}
                   type="button"
                   role="tab"
                   id={`hero-tab-${index}`}
                   aria-controls={`hero-panel-${index}`}
                   aria-selected={index === activeSlideIndex}
+                  tabIndex={index === activeSlideIndex ? 0 : -1}
                   aria-label={`슬라이드 ${index + 1}`}
                   className={`home-hero__indicator${index === activeSlideIndex ? ' is-active' : ''}`}
                   onClick={() => selectSlide(index)}
@@ -254,7 +303,7 @@ function HomePageContent() {
       <section ref={trustRef} className="home-trust" aria-labelledby="home-trust-title">
         <img
           className="home-trust__bg"
-          src="/assets/images/home/Main 4P_01.png"
+          src="/assets/images/home/Main 4P_01.webp"
           alt=""
           width={1920}
           height={900}
@@ -319,6 +368,7 @@ function HomePageContent() {
                         alt=""
                         width={504}
                         height={330}
+                        loading="lazy"
                       />
                     </div>
                   </div>

@@ -7,6 +7,7 @@ import { NewsroomPage } from '@/pages/newsroom/NewsroomPage';
 import { Pivot27Page } from '@/pages/pivot27/Pivot27Page';
 import { PartnershipPage } from '@/pages/partnership/PartnershipPage';
 import { SupportPage } from '@/pages/support/SupportPage';
+import { NotFoundPage } from '@/pages/not-found/NotFoundPage';
 import { RootLayout } from '@/components/layout/RootLayout';
 import { ROUTES } from '@/constants/routes';
 
@@ -23,7 +24,7 @@ export function AppRouter() {
           <Route path={ROUTES.NEWSROOM} element={<NewsroomPage />} />
           <Route path={ROUTES.SUPPORT} element={<SupportPage />} />
           <Route path={ROUTES.PARTNERSHIP} element={<PartnershipPage />} />
-          <Route path="*" element={<HomePage />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>
     </BrowserRouter>
