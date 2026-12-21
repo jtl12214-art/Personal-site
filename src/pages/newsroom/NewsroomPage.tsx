@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { normalizeMetaDescription } from '@/seo/documentMeta';
 import { NEWSROOM_LIST_DOCUMENT_META } from '@/seo/routeMeta';
 import { ROUTES } from '@/constants/routes';
@@ -9,6 +9,12 @@ import './newsroom.css';
 
 const YEARS = ['2026', '2025', '2024', '2023', '2022'];
 const IMAGE_ROOT = '/assets/images/newsroom/';
+const NEWS_ARTICLE_HASH = '#news-article';
+
+function resolveArticle(articleId: string | null): NewsArticle | undefined {
+  if (!articleId) return undefined;
+  return articles.find((article) => article.date === articleId);
+}
 
 function useRevealOnView<T extends HTMLElement>(options?: { threshold?: number; rootMargin?: string }) {
   const ref = useRef<T | null>(null);
@@ -105,25 +111,28 @@ function ArticleDetail({
 }
 
 export function NewsroomPage() {
+  const navigate = useNavigate();
+  const { hash } = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const articleParam = searchParams.get('article');
-  const paramArticle = articleParam
-    ? articles.find((article) => article.date === articleParam)
-    : undefined;
-  const initialArticle = paramArticle ?? articles[0];
+  const resolvedArticle = resolveArticle(articleParam);
   const [year] = useState(YEARS[0]);
   const [yearNoticeOpen, setYearNoticeOpen] = useState(false);
   const yearTrigger = useRef<HTMLButtonElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const confirmButton = useRef<HTMLButtonElement>(null);
-  const [selected, setSelected] = useState(initialArticle);
-  const [listOnlyMode, setListOnlyMode] = useState(() => !paramArticle);
+  const [selected, setSelected] = useState(() => resolvedArticle ?? articles[0]);
   const [detailKey, setDetailKey] = useState(0);
   const [isReturning, setIsReturning] = useState(false);
+  const listSection = useRef<HTMLElement>(null);
   const list = useRef<HTMLElement>(null);
   const detail = useRef<HTMLElement>(null);
   const returnTimerRef = useRef<number | null>(null);
-  const previousArticleParam = useRef<string | null>(articleParam);
+  const returnFinalizeRef = useRef(false);
+  const pendingListScrollRef = useRef(false);
+  const blockDetailAutoScrollRef = useRef(false);
+  const syncedArticleId = useRef<string | null>(null);
+  const [hoveredListArticle, setHoveredListArticle] = useState<NewsArticle | null>(null);
   const { ref: headerRef, visible: headerVisible } = useRevealOnView<HTMLElement>({
     threshold: 0.05,
   });
@@ -157,42 +166,84 @@ export function NewsroomPage() {
     };
   }, [yearNoticeOpen]);
 
-  useLayoutEffect(() => {
-    if (!articleParam) return;
-    const target = articles.find((article) => article.date === articleParam);
-    if (!target) return;
-    setSelected(target);
-    setListOnlyMode(false);
-    setDetailKey((prev) => prev + 1);
-    detail.current?.scrollIntoView({ behavior: 'instant' });
-  }, [articleParam]);
+  function scrollToNewsListSection() {
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    listSection.current?.scrollIntoView({
+      behavior: prefersReduced ? 'instant' : 'smooth',
+      block: 'start',
+    });
+    list.current?.focus({ preventScroll: true });
+  }
 
-  useEffect(() => {
-    if (previousArticleParam.current && !articleParam) {
-      setListOnlyMode(true);
+  function scrollToArticleDetail() {
+    detail.current?.focus({ preventScroll: true });
+    detail.current?.scrollIntoView({ behavior: 'instant' });
+  }
+
+  function finalizeListReturn() {
+    scrollToNewsListSection();
+    blockDetailAutoScrollRef.current = false;
+    pendingListScrollRef.current = false;
+    returnFinalizeRef.current = false;
+  }
+
+  function shouldBlockDetailScroll() {
+    return (
+      isReturning ||
+      blockDetailAutoScrollRef.current ||
+      pendingListScrollRef.current ||
+      returnFinalizeRef.current
+    );
+  }
+
+  useLayoutEffect(() => {
+    if (articleParam && !resolvedArticle) {
+      syncedArticleId.current = null;
+      setSelected(articles[0]);
+      navigate(ROUTES.NEWSROOM, { replace: true });
+      return;
     }
-    previousArticleParam.current = articleParam;
-  }, [articleParam]);
+
+    if (!resolvedArticle) {
+      syncedArticleId.current = null;
+      return;
+    }
+
+    setSelected(resolvedArticle);
+    if (syncedArticleId.current !== resolvedArticle.date) {
+      syncedArticleId.current = resolvedArticle.date;
+      setDetailKey((prev) => prev + 1);
+    }
+
+    if (shouldBlockDetailScroll()) return;
+
+    requestAnimationFrame(() => {
+      if (shouldBlockDetailScroll()) return;
+      if (hash === NEWS_ARTICLE_HASH || articleParam) {
+        detail.current?.scrollIntoView({ behavior: 'instant' });
+      }
+    });
+  }, [articleParam, hash, isReturning, navigate, resolvedArticle]);
+
+  useLayoutEffect(() => {
+    if (!pendingListScrollRef.current || resolvedArticle) return;
+    finalizeListReturn();
+  }, [resolvedArticle, articleParam, hash]);
+
+  const listCoverArticle = hoveredListArticle ?? selected;
+  const listCoverImage = listCoverArticle.photos[0]?.file ?? '1P.webp';
 
   const newsroomDocumentMeta = useMemo(() => {
-    if (listOnlyMode || isReturning) {
+    if (!resolvedArticle || isReturning) {
       return { ...NEWSROOM_LIST_DOCUMENT_META, canonicalPath: ROUTES.NEWSROOM };
     }
-    const articleKey = articleParam ?? selected.date;
     return {
-      title: `${selected.headline} | RV`,
-      description: normalizeMetaDescription(selected.introduction),
+      title: `${resolvedArticle.headline} | RV`,
+      description: normalizeMetaDescription(resolvedArticle.introduction),
       ogType: 'article' as const,
-      canonicalPath: `${ROUTES.NEWSROOM}?article=${encodeURIComponent(articleKey)}`,
+      canonicalPath: `${ROUTES.NEWSROOM}?article=${encodeURIComponent(resolvedArticle.date)}`,
     };
-  }, [
-    articleParam,
-    isReturning,
-    listOnlyMode,
-    selected.date,
-    selected.headline,
-    selected.introduction,
-  ]);
+  }, [isReturning, resolvedArticle]);
 
   useDocumentMeta(newsroomDocumentMeta);
 
@@ -205,45 +256,64 @@ export function NewsroomPage() {
   }, []);
 
   function completeReturn() {
+    if (returnFinalizeRef.current) return;
+    returnFinalizeRef.current = true;
+    blockDetailAutoScrollRef.current = true;
     if (returnTimerRef.current !== null) {
       window.clearTimeout(returnTimerRef.current);
       returnTimerRef.current = null;
     }
+    syncedArticleId.current = null;
     setIsReturning(false);
-    setSelected(articles[0]);
-    setListOnlyMode(true);
-    if (articleParam) {
-      setSearchParams({}, { replace: true });
+
+    const needsUrlCleanup = Boolean(articleParam) || hash === NEWS_ARTICLE_HASH;
+    if (needsUrlCleanup) {
+      pendingListScrollRef.current = true;
+      navigate({ pathname: ROUTES.NEWSROOM, search: '', hash: '' }, { replace: true });
+      return;
     }
-    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    list.current?.focus({ preventScroll: true });
-    window.scrollTo({
-      top: 0,
-      behavior: prefersReduced ? 'auto' : 'smooth',
-    });
+
+    finalizeListReturn();
   }
 
   function openArticle(article: NewsArticle) {
+    returnFinalizeRef.current = false;
+    pendingListScrollRef.current = false;
+    blockDetailAutoScrollRef.current = false;
     if (returnTimerRef.current !== null) {
       window.clearTimeout(returnTimerRef.current);
       returnTimerRef.current = null;
     }
     setIsReturning(false);
     setSelected(article);
-    setListOnlyMode(false);
-    setDetailKey((prev) => prev + 1);
-    detail.current?.focus({ preventScroll: true });
-    detail.current?.scrollIntoView();
+
+    if (articleParam === article.date) {
+      scrollToArticleDetail();
+      return;
+    }
+
+    const openingFromListOnly = !articleParam;
+    setSearchParams({ article: article.date }, { replace: !openingFromListOnly });
+
+    if (openingFromListOnly) {
+      requestAnimationFrame(() => {
+        if (shouldBlockDetailScroll()) return;
+        scrollToArticleDetail();
+      });
+    }
   }
 
   function handleReturnToList() {
-    if (isReturning) return;
+    if (isReturning || returnFinalizeRef.current) return;
+    blockDetailAutoScrollRef.current = true;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       completeReturn();
       return;
     }
     setIsReturning(true);
-    returnTimerRef.current = window.setTimeout(completeReturn, 700);
+    returnTimerRef.current = window.setTimeout(() => {
+      if (!returnFinalizeRef.current) completeReturn();
+    }, 700);
   }
 
   function handleYearClick(value: string, trigger: HTMLButtonElement) {
@@ -254,7 +324,7 @@ export function NewsroomPage() {
 
   return (
     <main className="newsroom">
-      <section className="news-list" aria-labelledby="news-title">
+      <section ref={listSection} className="news-list" aria-labelledby="news-title">
         <header
           ref={headerRef}
           className={`news-list__header${headerVisible ? ' is-visible' : ''}`}
@@ -271,7 +341,16 @@ export function NewsroomPage() {
                     key={article.date}
                     style={{ '--item-delay': `${index * 110}ms` } as CSSProperties}
                   >
-                    <button type="button" onClick={() => openArticle(article)} aria-controls="news-article">
+                    <button
+                      type="button"
+                      onClick={() => openArticle(article)}
+                      onMouseEnter={() => setHoveredListArticle(article)}
+                      onMouseLeave={() => setHoveredListArticle(null)}
+                      onFocus={() => setHoveredListArticle(article)}
+                      onBlur={() => setHoveredListArticle(null)}
+                      aria-controls="news-article"
+                      aria-current={!resolvedArticle && article.date === selected.date ? 'page' : undefined}
+                    >
                       {article.title}
                       <time dateTime={article.date.replaceAll('.', '-')}>{article.date}</time>
                       <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16">
@@ -292,8 +371,19 @@ export function NewsroomPage() {
             </div>
           </div>
           {results.length > 0 && (
-            <button type="button" className="news-list__cover" onClick={() => openArticle(articles[0])} aria-label={articles[0].headline}>
-              <img src={IMAGE_ROOT + '1P.webp'} width={636} height={570} alt="" />
+            <button
+              type="button"
+              className="news-list__cover"
+              onClick={() => openArticle(selected)}
+              aria-label={listCoverArticle.headline}
+            >
+              <img
+                key={listCoverArticle.date}
+                src={IMAGE_ROOT + listCoverImage}
+                width={636}
+                height={570}
+                alt=""
+              />
             </button>
           )}
         </div>
