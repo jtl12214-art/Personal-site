@@ -238,8 +238,11 @@ export function NewsroomPage() {
       return { ...NEWSROOM_LIST_DOCUMENT_META, canonicalPath: ROUTES.NEWSROOM };
     }
     return {
+      ...NEWSROOM_LIST_DOCUMENT_META,
       title: `${resolvedArticle.headline} | RV`,
-      description: normalizeMetaDescription(resolvedArticle.introduction),
+      description: normalizeMetaDescription(
+        `가상 브랜드 RV의 웹퍼블리싱 포트폴리오 뉴스입니다. ${resolvedArticle.introduction}`,
+      ),
       ogType: 'article' as const,
       canonicalPath: `${ROUTES.NEWSROOM}?article=${encodeURIComponent(resolvedArticle.date)}`,
     };
