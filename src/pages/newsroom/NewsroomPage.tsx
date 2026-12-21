@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { useSearchParams } from 'react-router-dom';
 import { normalizeMetaDescription } from '@/seo/documentMeta';
 import { NEWSROOM_LIST_DOCUMENT_META } from '@/seo/routeMeta';
+import { ROUTES } from '@/constants/routes';
 import { useDocumentMeta } from '@/seo/useDocumentMeta';
 import { articles, type NewsArticle } from './articles';
 import './newsroom.css';
@@ -175,14 +176,23 @@ export function NewsroomPage() {
 
   const newsroomDocumentMeta = useMemo(() => {
     if (listOnlyMode || isReturning) {
-      return NEWSROOM_LIST_DOCUMENT_META;
+      return { ...NEWSROOM_LIST_DOCUMENT_META, canonicalPath: ROUTES.NEWSROOM };
     }
+    const articleKey = articleParam ?? selected.date;
     return {
       title: `${selected.headline} | RV`,
       description: normalizeMetaDescription(selected.introduction),
       ogType: 'article' as const,
+      canonicalPath: `${ROUTES.NEWSROOM}?article=${encodeURIComponent(articleKey)}`,
     };
-  }, [isReturning, listOnlyMode, selected.headline, selected.introduction]);
+  }, [
+    articleParam,
+    isReturning,
+    listOnlyMode,
+    selected.date,
+    selected.headline,
+    selected.introduction,
+  ]);
 
   useDocumentMeta(newsroomDocumentMeta);
 

@@ -1,11 +1,20 @@
-import { Link } from 'react-router-dom';
+import { useMemo } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { ROUTES } from '@/constants/routes';
 import { NOT_FOUND_DOCUMENT_META } from '@/seo/routeMeta';
 import { useDocumentMeta } from '@/seo/useDocumentMeta';
 import './not-found.css';
 
 export function NotFoundPage() {
-  useDocumentMeta(NOT_FOUND_DOCUMENT_META);
+  const { pathname, search } = useLocation();
+  const notFoundMeta = useMemo(
+    () => ({
+      ...NOT_FOUND_DOCUMENT_META,
+      canonicalPath: `${pathname}${search}`,
+    }),
+    [pathname, search],
+  );
+  useDocumentMeta(notFoundMeta);
 
   return (
     <main className="rv-not-found">

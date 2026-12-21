@@ -5,5 +5,5 @@ export function useDocumentMeta(meta: DocumentMetaSnapshot | null) {
   useEffect(() => {
     if (!meta) return;
     applyDocumentMeta(meta);
-  }, [meta?.title, meta?.description, meta?.ogType, meta?.robots]);
+  }, [meta?.title, meta?.description, meta?.ogType, meta?.robots, meta?.canonicalPath]);
 }

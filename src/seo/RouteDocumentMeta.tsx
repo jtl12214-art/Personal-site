@@ -12,7 +12,10 @@ export function RouteDocumentMeta() {
       return null;
     }
     const normalized = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
-    return ROUTE_DOCUMENT_META[normalized] ?? null;
+    const base = ROUTE_DOCUMENT_META[normalized];
+    if (!base) return null;
+    const canonicalPath = normalized === ROUTES.ROOT ? ROUTES.ROOT : normalized;
+    return { ...base, canonicalPath };
   }, [pathname]);
 
   useDocumentMeta(meta);
