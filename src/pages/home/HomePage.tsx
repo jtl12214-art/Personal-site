@@ -1,4 +1,4 @@
-import { useRef, type KeyboardEvent } from 'react';
+import { useLayoutEffect, useRef, type KeyboardEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { ROUTES } from '@/constants/routes';
 import {
@@ -11,6 +11,7 @@ import {
 } from './homeData';
 import './home.css';
 import { HomePageErrorBoundary } from './HomePageErrorBoundary';
+import { ensureHomeHeroPreloadLink } from './homeHeroPreload';
 import { useHomeAnimations } from './useHomeAnimations';
 
 function ArrowIcon() {
@@ -58,6 +59,10 @@ function HomePageContent() {
   );
   const heroTabRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
+  useLayoutEffect(() => {
+    ensureHomeHeroPreloadLink();
+  }, []);
+
   function activateHeroTab(index: number, moveFocus: boolean) {
     selectSlide(index);
     if (moveFocus) heroTabRefs.current[index]?.focus();
@@ -103,7 +108,9 @@ function HomePageContent() {
                 alt=""
                 width={1920}
                 height={1080}
-                {...(index === 0 ? { fetchPriority: 'high' as const } : {})}
+                {...(index === 0
+                  ? { fetchPriority: 'high' as const }
+                  : { fetchPriority: 'low' as const })}
               />
               <div className="home-hero__glow" />
               {index === 0 && <div className="home-hero__ripples"><span /><span /><span /></div>}
@@ -201,6 +208,7 @@ function HomePageContent() {
                   alt=""
                   width={460}
                   height={600}
+                  loading="lazy"
                 />
                 <div className="home-lifestyle__overlay">
                   <span className="home-lifestyle__number">{card.number}</span>
@@ -224,6 +232,7 @@ function HomePageContent() {
                 alt=""
                 width={1560}
                 height={427}
+                loading="lazy"
               />
               <span className="home-display__wide-sweep" aria-hidden="true" />
             </div>
@@ -250,6 +259,7 @@ function HomePageContent() {
                 alt=""
                 width={504}
                 height={432}
+                loading="lazy"
               />
             </div>
           </div>
@@ -291,6 +301,7 @@ function HomePageContent() {
                   alt=""
                   width={636}
                   height={220}
+                  loading="lazy"
                 />
               </div>
               <span className="home-display__battery-glow" aria-hidden="true" />
@@ -307,6 +318,7 @@ function HomePageContent() {
           alt=""
           width={1920}
           height={900}
+          loading="lazy"
         />
 
         <div className="home-container home-trust__inner">

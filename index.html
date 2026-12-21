@@ -37,6 +37,21 @@
     />
     <link rel="icon" href="/assets/images/common/logo.svg" type="image/svg+xml" />
     <title>RV | 공간과 일상의 스마트 디스플레이</title>
+    <script>
+      (function () {
+        var path = location.pathname;
+        if (path !== '/' && path !== '') return;
+        var href = '/assets/images/home/Main%201P_01.webp';
+        if (document.querySelector('link[data-rv-hero-lcp-preload="' + href + '"]')) return;
+        var link = document.createElement('link');
+        link.rel = 'preload';
+        link.as = 'image';
+        link.href = href;
+        link.setAttribute('fetchpriority', 'high');
+        link.setAttribute('data-rv-hero-lcp-preload', href);
+        document.head.appendChild(link);
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

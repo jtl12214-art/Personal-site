@@ -26,11 +26,17 @@ export function whenHomeLayoutReady(section: HTMLElement): Promise<void> {
       if (waiting <= 0) requestAnimationFrame(() => resolve(undefined));
     };
     images.forEach((img) => {
-      if (img.complete) tick();
-      else {
-        img.addEventListener('load', tick, { once: true });
-        img.addEventListener('error', tick, { once: true });
+      if (img.complete) {
+        tick();
+        return;
       }
+      // loading="lazy": width/height + CSS reserve layout; do not wait for fetch/load (native lazy timing is not aligned with scroll position here).
+      if (img.getAttribute('loading') === 'lazy') {
+        tick();
+        return;
+      }
+      img.addEventListener('load', tick, { once: true });
+      img.addEventListener('error', tick, { once: true });
     });
   })).then(() => {
     homeDiagRecordLayoutReady(section.className || 'section', 'images-done');
