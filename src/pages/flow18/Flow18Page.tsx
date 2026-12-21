@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import './flow18.css';
+import { ensureFlow18HeroPreloadLink, FLOW18_HERO_LCP_SRC } from './flow18HeroPreload';
 
 function useRevealOnView<T extends HTMLElement>(options?: { threshold?: number; rootMargin?: string }) {
   const ref = useRef<T | null>(null);
@@ -138,6 +139,10 @@ export function Flow18Page() {
     rootMargin: '0px 0px -80px 0px',
   });
 
+  useLayoutEffect(() => {
+    ensureFlow18HeroPreloadLink();
+  }, []);
+
   function handleAnchorClick(event: MouseEvent<HTMLAnchorElement>, targetId: string) {
     const target = document.getElementById(targetId);
     if (!target) return;
@@ -161,10 +166,11 @@ export function Flow18Page() {
       >
         <img
           className="flow18-hero__background"
-          src="/assets/images/flow18/1P.webp"
+          src={FLOW18_HERO_LCP_SRC}
           alt=""
           width={1920}
           height={1080}
+          fetchPriority="high"
         />
 
         <p className="flow18-hero__product">FLOW 18</p>
