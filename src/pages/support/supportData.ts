@@ -32,8 +32,8 @@ export const centers: readonly Center[] = [
 
 export const accessories = [
   { name: '이동형 스탠드', file: '3P-1.webp', width: 109, height: 265, description: '원하는 공간에서 FLOW 18을 편리하게\n사용할 수 있는 전용 스탠드' },
-  { name: '벽 부착형 스탠드', file: '3P-2.png', width: 317, height: 211, description: '벽면에 설치해 공간을 효율적으로\n활용할 수 있는 전용 스탠드' },
-  { name: '전용 보호 가방', file: '3P-3.png', width: 315, height: 208, description: 'FLOW 18의 이동과 보관을\n더욱 편리하게' },
+  { name: '벽 부착형 스탠드', file: '3P-2.webp', width: 317, height: 211, description: '벽면에 설치해 공간을 효율적으로\n활용할 수 있는 전용 스탠드' },
+  { name: '전용 보호 가방', file: '3P-3.webp', width: 315, height: 208, description: 'FLOW 18의 이동과 보관을\n더욱 편리하게' },
   { name: '스마트 리모컨', file: '3P-4.webp', width: 79, height: 252, description: '기본 조작부터 음성 검색까지\n간편하게', pivot: true },
 ];
 

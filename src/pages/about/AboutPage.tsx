@@ -42,7 +42,7 @@ function useRevealOnView<T extends HTMLElement>(options?: IntersectionObserverIn
 
 const VALUE_CARDS = [
   {
-    image: '/assets/images/about/3P-1.png',
+    image: '/assets/images/about/3P-1.webp',
     title: '공간과의 조화',
     desc: ['생활 공간 안에서 자연스럽게 어우러지는', '디자인을 지향합니다.'],
   },
@@ -199,14 +199,14 @@ export function AboutPage() {
           </div>
           <img
             className="about-future__image"
-            src="/assets/images/about/4P-1.png"
+            src="/assets/images/about/4P-1.webp"
             alt=""
             width={453}
             height={526}
           />
           <img
             className="about-future__image"
-            src="/assets/images/about/4P-2.png"
+            src="/assets/images/about/4P-2.webp"
             alt=""
             width={453}
             height={526}

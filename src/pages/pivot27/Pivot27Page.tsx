@@ -142,7 +142,7 @@ export function Pivot27Page() {
         aria-labelledby="p27-room-title"
       >
         <div ref={roomRef} className="p27-room__inner">
-          <img className="p27-room__image" src="/assets/images/pivot27/2P.png" alt="생활 공간에서 PIVOT 27을 옮기는 모습" width={900} height={675} />
+          <img className="p27-room__image" src="/assets/images/pivot27/2P.webp" alt="생활 공간에서 PIVOT 27을 옮기는 모습" width={900} height={675} />
           <div className="p27-room__content">
             <h2 id="p27-room-title" className="p27-room__title">공간을 바꾸는 순간,<br />시청 경험도 달라집니다.</h2>
             <p className="p27-room__description">
@@ -206,8 +206,8 @@ export function Pivot27Page() {
             </div>
           </div>
           <div className="p27-rotation__views" aria-label="LANDSCAPE 가로형 디스플레이 / PORTRAIT 세로형 디스플레이">
-            <figure className="p27-rotation__view"><figcaption>LANDSCAPE <small>가로형 디스플레이</small></figcaption><img src="/assets/images/pivot27/3P-1.png" alt="가로 방향 PIVOT 27" width={338} height={610} /></figure>
-            <figure className="p27-rotation__view"><figcaption>PORTRAIT <small>세로형 디스플레이</small></figcaption><img src="/assets/images/pivot27/3P-2.png" alt="세로 방향 PIVOT 27" width={338} height={610} /></figure>
+            <figure className="p27-rotation__view"><figcaption>LANDSCAPE <small>가로형 디스플레이</small></figcaption><img src="/assets/images/pivot27/3P-1.webp" alt="가로 방향 PIVOT 27" width={338} height={610} /></figure>
+            <figure className="p27-rotation__view"><figcaption>PORTRAIT <small>세로형 디스플레이</small></figcaption><img src="/assets/images/pivot27/3P-2.webp" alt="세로 방향 PIVOT 27" width={338} height={610} /></figure>
           </div>
         </div>
       </section>
@@ -235,7 +235,7 @@ export function Pivot27Page() {
                 <strong>터치 디스플레이 · 스마트 리모컨</strong>
                 <p>터치 조작과 스마트 리모컨으로<br />원하는 콘텐츠를 직관적으로 선택하세요.</p>
               </div>
-              <img src="/assets/images/pivot27/4P-1.png" alt="PIVOT 27 화면을 손가락으로 터치하는 모습" width={320} height={460} />
+              <img src="/assets/images/pivot27/4P-1.webp" alt="PIVOT 27 화면을 손가락으로 터치하는 모습" width={320} height={460} />
             </article>
             <article className="p27-feature-card p27-feature-card--smart">
               <div className="p27-feature-card__copy">
@@ -243,7 +243,7 @@ export function Pivot27Page() {
                 <strong>8GB RAM · 64GB 저장 공간</strong>
                 <p>Google TV와 8GB RAM, 64GB 저장 공간으로 다양한 콘텐츠를 즐길 수 있습니다.</p>
               </div>
-              <img src="/assets/images/pivot27/4P-2.png" alt="Google TV 콘텐츠가 표시된 PIVOT 27" width={170} height={170} />
+              <img src="/assets/images/pivot27/4P-2.webp" alt="Google TV 콘텐츠가 표시된 PIVOT 27" width={170} height={170} />
             </article>
             <article className="p27-feature-card p27-feature-card--uhd">
               <div className="p27-feature-card__copy">
@@ -251,7 +251,7 @@ export function Pivot27Page() {
                 <strong>27형 IPS · 3840 × 2160</strong>
                 <p>선명한 4K 해상도와 IPS 패널로 작은 디테일까지 또렷하게 감상할 수 있습니다.</p>
               </div>
-              <img src="/assets/images/pivot27/4P-3.png" alt="PIVOT 27 4K 화면의 디테일" width={170} height={170} />
+              <img src="/assets/images/pivot27/4P-3.webp" alt="PIVOT 27 4K 화면의 디테일" width={170} height={170} />
             </article>
           </div>
         </div>
@@ -277,9 +277,9 @@ export function Pivot27Page() {
             <p className="p27-battery__note">베이스의 USB-C 충전 단자를 통해 충전할 수 있습니다.<br />사용 시간과 충전 시간은 사용 환경 및 조건에 따라 달라질 수 있습니다.</p>
           </div>
           <div className="p27-battery__visuals">
-            <img className="p27-battery__product" src="/assets/images/pivot27/5P-1.png" alt="PIVOT 27 디스플레이와 베이스 전체" width={449} height={624} />
-            <figure className="p27-battery__detail p27-battery__detail--charging"><figcaption>USB-C 충전 단자</figcaption><img src="/assets/images/pivot27/5P-2.png" alt="베이스 하단 USB-C 충전 단자" width={289} height={194} /></figure>
-            <figure className="p27-battery__detail p27-battery__detail--wheels"><figcaption>깔끔한 이동 바퀴</figcaption><img src="/assets/images/pivot27/5P-3.png" alt="PIVOT 27 베이스 하단의 이동 바퀴" width={242} height={242} /></figure>
+            <img className="p27-battery__product" src="/assets/images/pivot27/5P-1.webp" alt="PIVOT 27 디스플레이와 베이스 전체" width={449} height={624} />
+            <figure className="p27-battery__detail p27-battery__detail--charging"><figcaption>USB-C 충전 단자</figcaption><img src="/assets/images/pivot27/5P-2.webp" alt="베이스 하단 USB-C 충전 단자" width={289} height={194} /></figure>
+            <figure className="p27-battery__detail p27-battery__detail--wheels"><figcaption>깔끔한 이동 바퀴</figcaption><img src="/assets/images/pivot27/5P-3.webp" alt="PIVOT 27 베이스 하단의 이동 바퀴" width={242} height={242} /></figure>
           </div>
         </div>
       </section>
@@ -293,7 +293,7 @@ export function Pivot27Page() {
               <br />
               PIVOT 27의 주요 사양을 확인하세요.
             </p>
-            <img className="p27-specifications__image" src="/assets/images/pivot27/6P.png" alt="PIVOT 27 화면 베젤과 아이보리 프레임 디테일" width={410} height={545} />
+            <img className="p27-specifications__image" src="/assets/images/pivot27/6P.webp" alt="PIVOT 27 화면 베젤과 아이보리 프레임 디테일" width={410} height={545} />
           </div>
           <table className="p27-specifications__table" aria-label="PIVOT 27 제품 상세 사양">
             <tbody>

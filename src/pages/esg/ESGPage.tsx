@@ -40,7 +40,7 @@ function useRevealOnView<T extends HTMLElement>(options?: { threshold?: number; 
 
 const ENVIRONMENT_ACTIONS = [
   {
-    image: '/assets/images/esg/2P-1.png',
+    image: '/assets/images/esg/2P-1.webp',
     alt: '디스플레이와 교체형 스트랩 부품을 손질하는 모습',
     index: 'ENVIRONMENT 01',
     title: '오래 쓰는 설계',
@@ -48,7 +48,7 @@ const ENVIRONMENT_ACTIONS = [
     tags: ['교체형 스트랩', '예비 스트랩'],
   },
   {
-    image: '/assets/images/esg/2P-2.png',
+    image: '/assets/images/esg/2P-2.webp',
     alt: '제품 설명서와 QR 디지털 사용 가이드를 확인하는 모습',
     index: 'ENVIRONMENT 02',
     title: '더 쉬운 제품 관리',
@@ -56,7 +56,7 @@ const ENVIRONMENT_ACTIONS = [
     tags: ['배터리 교체 고려', 'QR 디지털 가이드'],
   },
   {
-    image: '/assets/images/esg/2P-3.png',
+    image: '/assets/images/esg/2P-3.webp',
     alt: '제품을 분해하고 부품을 분류하는 작업 환경',
     index: 'ENVIRONMENT 03',
     title: '사용 이후까지',
@@ -67,7 +67,7 @@ const ENVIRONMENT_ACTIONS = [
 
 const SOCIAL_ACTIONS = [
   {
-    image: '/assets/images/esg/3P-1.png',
+    image: '/assets/images/esg/3P-1.webp',
     imageWidth: 636,
     alt: '큰 글씨와 자막으로 정보를 전달하는 디스플레이',
     index: 'SOCIAL 01',
@@ -76,7 +76,7 @@ const SOCIAL_ACTIONS = [
     tags: ['큰 글씨 모드', '자막 지원', 'AAA 리모컨'],
   },
   {
-    image: '/assets/images/esg/3P-2.png',
+    image: '/assets/images/esg/3P-2.webp',
     imageWidth: 436,
     alt: '헤드셋을 착용하고 고객 문의를 응대하는 상담원',
     index: 'SOCIAL 02',
@@ -84,7 +84,7 @@ const SOCIAL_ACTIONS = [
     description: '제품에 관한 궁금증을 해결하는 순간까지, 친절하고 명확한 고객 지원을 지향합니다.',
   },
   {
-    image: '/assets/images/esg/3P-3.png',
+    image: '/assets/images/esg/3P-3.webp',
     imageWidth: 437,
     alt: '고객에게 제품을 전달하며 안내하는 모습',
     index: 'SOCIAL 03',

@@ -65,7 +65,7 @@ const FEATURE_CARDS = [
         사용할 수 있도록 설계했습니다.
       </>
     ),
-    image: '/assets/images/flow18/4P-1.png',
+    image: '/assets/images/flow18/4P-1.webp',
     note: (
       <>
         ※ 제품 표준모드 200nit 기준
@@ -84,7 +84,7 @@ const FEATURE_CARDS = [
         직관적인 조작 경험을 제공합니다.
       </>
     ),
-    image: '/assets/images/flow18/4P-2.png',
+    image: '/assets/images/flow18/4P-2.webp',
     note: null,
   },
   {
@@ -97,7 +97,7 @@ const FEATURE_CARDS = [
         화면에서 떨어져 있어도 편리하게 사용할 수 있습니다.
       </>
     ),
-    image: '/assets/images/flow18/4P-3.png',
+    image: '/assets/images/flow18/4P-3.webp',
     note: null,
   },
 ] as const;
@@ -210,7 +210,7 @@ export function Flow18Page() {
         <div ref={overviewRef} className="flow18-overview__layout">
           <img
             className="flow18-overview__image"
-            src="/assets/images/flow18/2P.png"
+            src="/assets/images/flow18/2P.webp"
             alt="가죽 스트랩을 잡고 FLOW 18을 이동하는 모습"
             width={900}
             height={675}
@@ -306,7 +306,7 @@ export function Flow18Page() {
           <div className="flow18-structure__visual">
             <img
               className="flow18-structure__image"
-              src="/assets/images/flow18/3P.png"
+              src="/assets/images/flow18/3P.webp"
               alt="FLOW 18 후면의 가죽 스트랩, 일체형 거치대와 중앙 도킹부"
               width={900}
               height={675}
@@ -375,7 +375,7 @@ export function Flow18Page() {
         <div ref={kitRef} className="flow18-kit__inner">
           <img
             className="flow18-kit__image"
-            src="/assets/images/flow18/5P.png"
+            src="/assets/images/flow18/5P.webp"
             alt="FLOW 18 본체와 스마트 리모컨, 가죽 스트랩"
             width={900}
             height={675}
@@ -449,7 +449,7 @@ export function Flow18Page() {
             </p>
             <img
               className="flow18-specifications__image"
-              src="/assets/images/flow18/6P.png"
+              src="/assets/images/flow18/6P.webp"
               alt="FLOW 18 디스플레이 모서리와 얇은 베젤 상세"
               width={410}
               height={530}
