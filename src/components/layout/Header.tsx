@@ -1,5 +1,5 @@
-import { useLayoutEffect, useState } from 'react';
-import { Link, NavLink } from 'react-router-dom';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import { GNB_ITEMS, type HeaderTheme } from '@/constants/navigation';
 import { ROUTES } from '@/constants/routes';
 import './Header.css';
@@ -10,6 +10,16 @@ interface HeaderProps {
 
 export function Header({ theme }: HeaderProps) {
   const [compact, setCompact] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const menuOpenedAtScrollY = useRef(0);
+  const { pathname, search, hash } = useLocation();
+
+  const closeMobileMenu = useCallback(() => {
+    const menu = menuRef.current;
+    if (menu?.matches(':popover-open')) menu.hidePopover();
+    setMenuOpen(false);
+  }, []);
 
   useLayoutEffect(() => {
     const compactHeader = window.matchMedia('(width < 768px)');
@@ -18,6 +28,21 @@ export function Header({ theme }: HeaderProps) {
     compactHeader.addEventListener('change', sync);
     return () => compactHeader.removeEventListener('change', sync);
   }, []);
+
+  useEffect(() => {
+    closeMobileMenu();
+  }, [pathname, search, hash, compact, closeMobileMenu]);
+
+  useEffect(() => {
+    if (!compact || !menuOpen) return;
+    const handleScroll = () => {
+      if (Math.abs(window.scrollY - menuOpenedAtScrollY.current) >= 20) {
+        closeMobileMenu();
+      }
+    };
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, [compact, menuOpen, closeMobileMenu]);
 
   const navigation = (
     <>
@@ -63,12 +88,19 @@ export function Header({ theme }: HeaderProps) {
   return (
     <header className={`rv-header rv-header--${theme}`}>
       <div className="rv-header__inner">
-        <Link to={ROUTES.ROOT} className="rv-header__logo" aria-label="RV 홈으로 이동">
+        <Link
+          to={ROUTES.ROOT}
+          className="rv-header__logo"
+          aria-label="RV 홈으로 이동"
+          onClick={closeMobileMenu}
+        >
           <img src="/assets/images/common/logo.svg" alt="RV" width={85} height={35} />
         </Link>
         {compact ? (
           <>
             <button
+              aria-controls="rv-header-menu"
+              aria-expanded={menuOpen}
               type="button"
               className="rv-header__toggle"
               popoverTarget="rv-header-menu"
@@ -79,11 +111,17 @@ export function Header({ theme }: HeaderProps) {
               </svg>
             </button>
             <div
+              ref={menuRef}
               id="rv-header-menu"
               popover="auto"
+              onToggle={(event) => {
+                const isOpen = event.currentTarget.matches(':popover-open');
+                setMenuOpen(isOpen);
+                if (isOpen) menuOpenedAtScrollY.current = window.scrollY;
+              }}
               onClick={(event) => {
                 if (event.target instanceof Element && event.target.closest('a')) {
-                  event.currentTarget.hidePopover();
+                  closeMobileMenu();
                 }
               }}
             >

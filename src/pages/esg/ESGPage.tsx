@@ -119,6 +119,32 @@ const PERFORMANCE_ROWS = [
 ] as const;
 
 export function ESGPage() {
+  const [isNoticeOpen, setIsNoticeOpen] = useState(false);
+  const downloadTriggerRef = useRef<HTMLButtonElement>(null);
+  const closeNoticeRef = useRef<HTMLButtonElement>(null);
+  const confirmNoticeRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!isNoticeOpen) return;
+    const trigger = downloadTriggerRef.current;
+    confirmNoticeRef.current?.focus();
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') setIsNoticeOpen(false);
+      if (event.key !== 'Tab') return;
+      const first = closeNoticeRef.current;
+      const last = confirmNoticeRef.current;
+      if (document.activeElement !== (event.shiftKey ? last : first)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first)?.focus();
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      trigger?.focus();
+    };
+  }, [isNoticeOpen]);
+
   const { ref: heroRef, visible: heroVisible } = useRevealOnView<HTMLElement>({
     threshold: 0.05,
   });
@@ -389,7 +415,15 @@ export function ESGPage() {
         <div className="esg-container esg-certificate__inner">
           <h2 id="esg-certificate-title">ESG 우수 중소기업 확인서</h2>
           <p>RV의 지속가능경영 활동과 주요 성과를 확인해 보세요.</p>
-          <button className="esg-certificate__button" type="button" disabled aria-disabled="true" title="확인서 파일이 제공되지 않았습니다">
+          <button
+            ref={downloadTriggerRef}
+            className="esg-certificate__button"
+            type="button"
+            aria-haspopup="dialog"
+            aria-expanded={isNoticeOpen}
+            aria-controls={isNoticeOpen ? 'esg-report-notice' : undefined}
+            onClick={() => setIsNoticeOpen(true)}
+          >
             <span>보고서 다운로드</span>
             <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
               <path d="M9 2.5V11.5M5.5 8.5L9 12L12.5 8.5M3 13V15H15V13" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
@@ -397,6 +431,48 @@ export function ESGPage() {
           </button>
         </div>
       </section>
+      {isNoticeOpen && (
+        <div
+          className="esg-notice-backdrop"
+          role="presentation"
+          onClick={() => setIsNoticeOpen(false)}
+        >
+          <div
+            id="esg-report-notice"
+            className="esg-notice-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="esg-notice-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="esg-notice-modal__header">
+              <h2 id="esg-notice-title">RV PORTFOLIO 안내</h2>
+              <button
+                ref={closeNoticeRef}
+                className="esg-notice-modal__close"
+                type="button"
+                aria-label="닫기"
+                onClick={() => setIsNoticeOpen(false)}
+              >
+                ×
+              </button>
+            </div>
+            <p className="esg-notice-modal__body">
+              본 페이지에 소개된 ESG 콘텐츠는 RV의 가상 포트폴리오입니다. 실제 보고서 및 확인서 파일 다운로드는 제공되지 않습니다.
+            </p>
+            <div className="esg-notice-modal__actions">
+              <button
+                ref={confirmNoticeRef}
+                className="esg-notice-modal__confirm"
+                type="button"
+                onClick={() => setIsNoticeOpen(false)}
+              >
+                확인
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }
