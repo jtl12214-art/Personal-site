@@ -228,7 +228,7 @@ function HomePageContent() {
           <div className="home-display__wide">
             <div className="home-display__wide-reveal">
               <img
-                src="/assets/images/home/Main 3P_01.png"
+                src="/assets/images/home/Main 3P_01.webp"
                 alt=""
                 width={1560}
                 height={427}
@@ -255,7 +255,7 @@ function HomePageContent() {
           <div className="home-display__product">
             <div className="home-display__motion">
               <img
-                src="/assets/images/home/Main 3P_02.png"
+                src="/assets/images/home/Main 3P_02.webp"
                 alt=""
                 width={504}
                 height={432}
@@ -297,7 +297,7 @@ function HomePageContent() {
               <div className="home-display__motion">
                 <img
                   className="home-display__battery-img"
-                  src="/assets/images/home/Main 3P_03.png"
+                  src="/assets/images/home/Main 3P_03.webp"
                   alt=""
                   width={636}
                   height={220}
